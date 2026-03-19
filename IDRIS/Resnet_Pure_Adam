@@ -8,6 +8,7 @@ import numpy as np
 import os
 import matplotlib.pyplot as plt
 import deepinv
+import pytomography
 from deepinv.loss.loss import Loss
 
 from typing import TYPE_CHECKING, Callable
@@ -17,11 +18,14 @@ if TYPE_CHECKING:
 from pytomography.projectors.SPECT import SPECTSystemMatrix
 from pytomography.transforms.SPECT import SPECTAttenuationTransform, SPECTPSFTransform
 from pytomography.io.SPECT import dicom
+from pytomography.metadata.SPECT import spect_metadata
 from Metrics_IEC import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
 from self_augmentation import Augmentation
 from matplotlib.widgets import Slider
 from NET import ResNet_133
-from sure import SurePoissonLoss, SureGaussianLoss, SurePGLoss
+from sure import SurePGLoss
+from SPECTphysic import SPECTphysics
+
 
 def open_image(path):
     r"""Read and convert a SimpleITK image to a PyTorch tensor. 
@@ -137,7 +141,7 @@ class Denoiz_Sino(nn.Module):
     def forward(self,sino):
         r""
         #Denoise the sinogramm by appliying the cnn then de ramp filter
-        cnn_sino = self.cnn(self.sino)
+        cnn_sino = self.cnn(sino)
         filtred_sino = torch.abs(cnn_sino)
         #Backpropagation of the denoised sinogram
         bp = Projection_CNN.apply(self.matrix, filtred_sino, "backward")
@@ -149,7 +153,7 @@ class Denoiz_Sino(nn.Module):
 class Reconstruction():
     def __init__(self):
         self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-        self.input_path = Path("IEC Exp")
+        self.input_path = Path("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC Exp")
         self.output_path = Path("output_main")
 
         self.system_matrix, self.proj = init(self.input_path)
@@ -169,7 +173,7 @@ class Reconstruction():
 
         self.increase = Augmentation(self.proj, self.system_matrix, self.device)
 
-    def train(self, epochs, bruit, directory, file_name, num):
+    def train(self, epochs, bruit, directory, file_name):
         r"""Train the FBP CNN network depending on the parameters given. Load the cnn if aleady exists. At the end apply 
         the trained network to the test data.
             
@@ -177,7 +181,6 @@ class Reconstruction():
         :param bruit: whether to add Poisson noise to the data (every epochs)
         :param directory: directory where the trained network is saved
         :param file_name: name of the file to save the trained network
-        :param num: number of augmented samples to generate
         """
         loss_name = 'UNPURE'
         self.cnn = ResNet_133().to(self.device)
@@ -218,16 +221,16 @@ class Reconstruction():
         loss_fn = SurePGLoss(sigma = 0, gain = 0.5, tau1 = 1e-3, tau2 = 1e-2, second_derivative = True, unsure = True)
         for proj in data:
             for ep in range(epochs):
+                rec_fp = self.fbpnet(proj)
                 if bruit == "Y":
                     noise = torch.poisson(proj)
                     scalar = np.random.random_sample()/2
                     # scalar = 0.35
                     noise = torch.mul(noise, scalar)
                     rec_fp = noise + rec_fp
-                else : 
-                    rec_fp = proj
-                
-                loss = loss_fn(y=self.proj, x_net=self.fbpnet, physics= deepinv.physics.Scattering , model=Denoiz_Sino)
+
+
+                loss = loss_fn(y=proj, x_net=rec_fp, physics= SPECTphysics(system_matrix = self.system_matrix, device = self.device), model = Denoiz_Sino)
                 
                 self.LOSS[name].append(loss.item())
 
@@ -252,10 +255,10 @@ class Reconstruction():
         torch.save(self.RC[name], directory / rc_file)
         torch.save(self.CRC[name], directory / crc_file)
 
-        self.apply(file_name, sigma_scale)
+        self.apply(file_name)
 
     
-    def apply(self, name, sigma_scale):
+    def apply(self, name):
         r"""Apply the trained FBP CNN network to a sinogram and save the result true image.
         
         :param name: name of the output file
@@ -265,27 +268,23 @@ class Reconstruction():
 
         with torch.no_grad():
             # sino = self.fbpnet(self.proj)
-            bp = self.system_matrix.backward(self.proj)
-            sigma = sigma_scale * torch.sqrt(torch.mean(bp).detach())
-            noise_map = sigma * torch.ones_like(bp)
-
-            cnn_input = torch.cat([bp.unsqueeze(0).unsqueeze(0), noise_map.unsqueeze(0).unsqueeze(0)], dim=1)
-            filtered_bp = self.fbpnet.cnn(cnn_input)
-            
-            recon = filtered_bp * torch.pi / self.system_matrix.proj_meta.shape[0]
+            filtred_sino = self.fbpnet.cnn(self.proj)
+            bp = self.system_matrix.backward(filtred_sino)
+            bp_norm = bp * torch.pi / self.system_matrix.proj_meta.shape[0]
+            fp = self.system_matrix.forward(bp_norm)
 
             out = name + ".nii.gz"
 
-            recon.transpose_(0, 2)
+
             
-            save_image(self.output_path/out, recon)
+            save_image(Path("apply_img")/out, fp)
 
 
 def main():
     r"""Core of the reconstruction pipeline. Using argparse to enter the argument needed for the training process.
     """
     parser = argparse.ArgumentParser(
-        description="Reconstruction pipeline using FBP + CNN"
+        description="Reconstruction pipeline using CNN + FBP"
     )
 
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -293,22 +292,16 @@ def main():
 
     train_parser = subparsers.add_parser("train", help="Train a model")
     train_parser.add_argument("--epochs", type = int, required = True, help = "Number of epochs")
-    train_parser.add_argument("--loss", type = str, required = True, help = "Loss name (KL, MSE, etc.)")
-    train_parser.add_argument("--augmentation", type = str, choices = ["Y", "N"], required = True, help = "Data augmentation (Y/N)")
-    train_parser.add_argument("--num", type = int, help = "Number of augmented data")
     train_parser.add_argument("--noise", type = str, choices = ["Y", "N"], default = "N", help = "Add noise (Y/N)")
     train_parser.add_argument("--name", type = str, required = True, help = "Output file name")
-    train_parser.add_argument("--sigma", type = float, default = 0.1, help = "Scale factor for noise map")
 
     args = parser.parse_args()
 
     app = Reconstruction()
-    directory = Path("Main_save")
+    directory = Path("output_main")
 
     if args.command == "train":
-        noise = "N" if args.augmentation == "Y" else args.noise
-        num = args.num if args.augmentation == "Y" else None
-        app.train(args.epochs, noise, args.loss, directory, args.augmentation, args.name, num, args.sigma)
+        app.train(args.epochs, args.noise, directory, args.name)
 
 
 if __name__ == "__main__":
@@ -316,6 +309,4 @@ if __name__ == "__main__":
 
 
 
-            
-
-
+        
