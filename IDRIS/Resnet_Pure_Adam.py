@@ -9,6 +9,7 @@ import os
 import matplotlib.pyplot as plt
 import deepinv
 import pytomography
+import json
 from deepinv.loss.loss import Loss
 
 from typing import TYPE_CHECKING, Callable
@@ -153,8 +154,8 @@ class Denoiz_Sino(nn.Module):
 class Reconstruction():
     def __init__(self):
         self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-        self.input_path = Path("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC Exp")
-        self.output_path = Path("output_main")
+        self.input_path = Path(DATA_DIR)
+        self.output_path = Path(MODEL_DIR)
 
         self.system_matrix, self.proj = init(self.input_path)
         self.proj = self.proj.to(self.device)
@@ -168,8 +169,8 @@ class Reconstruction():
         self.RC = {}
         self.CRC = {}
 
-        self.labels = load_mha_as_torch("metrics/labels_4mm.mha", self.device)
-        self.src = load_mha_as_torch("metrics/source_4mm.mha", self.device)
+        self.labels = load_mha_as_torch(METRIC_LABEL_DIR, self.device)
+        self.src = load_mha_as_torch(METRIC_SOURCE_DIR, self.device)
 
         self.increase = Augmentation(self.proj, self.system_matrix, self.device)
 
@@ -294,8 +295,14 @@ def main():
     train_parser.add_argument("--epochs", type = int, required = True, help = "Number of epochs")
     train_parser.add_argument("--noise", type = str, choices = ["Y", "N"], default = "N", help = "Add noise (Y/N)")
     train_parser.add_argument("--name", type = str, required = True, help = "Output file name")
-
+    train_parser.add_argument("--env", type=str, choices=["local","jz"], default="local")
     args = parser.parse_args()
+    with open("path.json") as f :
+        cfg = json.load(f)[args.env]
+    DATA_DIR = cfg["data_dir"]
+    MODELS_DIR = cfg["models_dir"]
+    METRIC_LABEL_DIR = cfg["metric_label"]
+    METRIC_SOURCE_DIR = cfg["metric_source"]
 
     app = Reconstruction()
     directory = Path("output_main")
