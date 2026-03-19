@@ -218,7 +218,7 @@ class Reconstruction():
             
         optimizer = torch.optim.Adam(self.fbpnet.parameters(), lr=1e-04)
         data = [self.proj]
-        loss_fn = SurePGLoss(sigma = 0, gain = 0.5, tau1 = 1e-3, tau2 = 1e-2, second_derivative = True, unsure = True)
+        loss_fn = SurePGLoss(sigma = 0.0, gain = 0.5, tau1 = 1e-3, tau2 = 1e-2, second_derivative = True, unsure = True)
         for proj in data:
             for ep in range(epochs):
                 rec_fp = self.fbpnet(proj)
