@@ -155,7 +155,7 @@ class Reconstruction():
     def __init__(self):
         self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         self.input_path = Path(DATA_DIR)
-        self.output_path = Path(MODEL_DIR)
+        self.output_path = Path(MODELS_DIR)
 
         self.system_matrix, self.proj = init(self.input_path)
         self.proj = self.proj.to(self.device)
@@ -297,6 +297,7 @@ def main():
     train_parser.add_argument("--name", type = str, required = True, help = "Output file name")
     train_parser.add_argument("--env", type=str, choices=["local","jz"], default="local")
     args = parser.parse_args()
+    global DATA_DIR, MODELS_DIR, METRIC_LABEL_DIR, METRIC_SOURCE_DIR
     with open("path.json") as f :
         cfg = json.load(f)[args.env]
     DATA_DIR = cfg["data_dir"]
