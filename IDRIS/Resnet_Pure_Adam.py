@@ -26,6 +26,7 @@ from matplotlib.widgets import Slider
 from NET import ResNet_133
 from sure import SurePGLoss
 from SPECTphysic import SPECTphysics
+from identity_physics import IdentityPhysics
 
 
 def open_image(path):
@@ -232,7 +233,7 @@ class Reconstruction():
                     rec_fp = noise + rec_fp
 
                 print(self.system_matrix.object_meta.shape)
-                loss = loss_fn(y=proj, x_net=rec_fp, physics= deepinv.physics.LinearPhysics(torch.eye(rec_fp.shape)), model = Denoiz_Sino)
+                loss = loss_fn(y=proj, x_net=rec_fp, physics= IdentityPhysics, model = Denoiz_Sino)
                 
                 self.LOSS[name].append(loss.item())
 
