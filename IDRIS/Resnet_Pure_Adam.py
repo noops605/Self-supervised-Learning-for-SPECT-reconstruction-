@@ -223,7 +223,6 @@ class Reconstruction():
         for proj in data:
             for ep in range(epochs):
                 rec_fp = self.fbpnet(proj)
-                print(rec_fp.dtype, proj.dtype)
                 if bruit == "Y":
                     noise = torch.poisson(proj)
                     scalar = np.random.random_sample()/2
