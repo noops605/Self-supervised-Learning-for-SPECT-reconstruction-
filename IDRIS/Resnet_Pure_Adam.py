@@ -231,7 +231,7 @@ class Reconstruction():
                     rec_fp = noise + rec_fp
 
                 print(self.system_matrix.object_meta.shape)
-                loss = loss_fn(y=proj, x_net=rec_fp, physics= SPECTphysics(self.system_matrix, device=self.device), model = Denoiz_Sino)
+                loss = loss_fn(y=proj, x_net=rec_fp, physics= SPECTphysics(self.system_matrix, device=self.device), model = Denoiz_Sino(self.proj, self.system_matrix))
                 
                 self.LOSS[name].append(loss.item())
 
