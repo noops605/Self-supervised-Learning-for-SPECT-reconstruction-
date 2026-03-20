@@ -432,8 +432,8 @@ class SurePGLoss(Loss):
         b2 = torch.ones_like(b1) * np.sqrt(p / (1 - p))
         b2[torch.empty_like(y).uniform_(generator=self.rng) < p] = -np.sqrt((1 - p) / p)
 
-        meas1 = physics.A(x_net)
-        meas2 = physics.A(model(y + self.tau1 * b1, physics))
+        meas1 = physics.forward(x_net)
+        meas2 = physics.forward(model(y + self.tau1 * b1, physics))
 
         loss_mc = (meas1 - y).pow(2).reshape(y.size(0), -1).mean(1)
 
@@ -467,8 +467,8 @@ class SurePGLoss(Loss):
             )
 
         if self.second_derivative:
-            meas2p = physics.A(model(y + self.tau2 * b2, physics))
-            meas2n = physics.A(model(y - self.tau2 * b2, physics))
+            meas2p = physics.forward(model(y + self.tau2 * b2, physics))
+            meas2n = physics.forward(model(y - self.tau2 * b2, physics))
             loss_div2 = (
                 -2
                 * self.sigma2
