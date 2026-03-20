@@ -24,7 +24,7 @@ from Metrics_IEC import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
 from self_augmentation import Augmentation
 from matplotlib.widgets import Slider
 from NET import ResNet_133
-from sure import SurePGLoss
+from sure4SPECT import SurePGLoss
 from SPECTphysic import SPECTphysics
 from identity_physics import IdentityPhysics
 
@@ -107,9 +107,9 @@ class Projection_CNN(torch.autograd.Function):
         ctx.mode = mode
 
         if mode == "backward":
-            recon = matrix.A_adjoint(sino)
+            recon = matrix.backward(sino)
         else:
-            recon = matrix.A(sino)
+            recon = matrix.forward(sino)
 
         return recon
     
@@ -123,9 +123,9 @@ class Projection_CNN(torch.autograd.Function):
         """
 
         if ctx.mode == "backward":
-            grad_input = ctx.matrix.A(grad_output)
+            grad_input = ctx.matrix.forward(grad_output)
         else:
-            grad_input = ctx.matrix.A_adjoint(grad_output)
+            grad_input = ctx.matrix.backward(grad_output)
 
         return None, grad_input, None
 
@@ -138,7 +138,7 @@ class Denoiz_Sino(nn.Module):
         self.sino = sino
         self.matrix = matrix 
         self.sino_ones = torch.ones_like(sino)  #usefull for the normalisation of the data
-        self.sens_image = self.matrix.A_adjoint(self.sino_ones) #usefull for the normalisation of the data
+        self.sens_image = self.matrix.backward(self.sino_ones) #usefull for the normalisation of the data
 
     def forward(self,sino):
         r""

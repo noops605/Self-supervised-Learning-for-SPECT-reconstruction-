@@ -51,7 +51,7 @@ def exact_div(
     :return: (float) exact divergence.
     """
     input = y.requires_grad_(True)
-    output = physics.A(model(input, physics))
+    output = physics.forward(model(input, physics))
     out = 0
     _, c, h, w = input.shape
     for i in range(c):
@@ -88,7 +88,7 @@ def mc_div(
     :return: torch.Tensor Ramani MC divergence.
     """
     b = torch.empty_like(y).normal_(generator=rng)
-    y2 = physics.A(f(y + b * tau, physics))
+    y2 = physics.forward(f(y + b * tau, physics))
     return (precond(b) * precond(y2 - y1) / tau).reshape(y.size(0), -1).mean(1)
 
 
@@ -99,7 +99,7 @@ def unsure_gradient_step(
     init_flag: bool,
     step_size: float,
     momentum: float,
-) -> tuple[torch.Tensor, torch.Tensor, bool]:
+    ) -> tuple[torch.Tensor, torch.Tensor, bool]:
     r"""
     Gradient step for estimating the noise level in the UNSURE loss.
 
@@ -220,7 +220,7 @@ class SureGaussianLoss(Loss):
         else:
             metric = self.metric
 
-        y1 = physics.A(x_net)
+        y1 = physics.forward(x_net)
         div = (
             2 * self.sigma2 * mc_div(y1, y, model, physics, self.tau, metric, self.rng)
         )
@@ -306,8 +306,8 @@ class SurePoissonLoss(Loss):
         b = b > 0.5
         b = (2 * b - 1) * 1.0  # binary [-1, 1]
 
-        y1 = physics.A(x_net)
-        y2 = physics.A(model(y + self.tau * b, physics))
+        y1 = physics.forward(x_net)
+        y2 = physics.forward(model(y + self.tau * b, physics))
 
         loss_sure = (
             (y1 - y).pow(2)
