@@ -6,7 +6,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import deepinv
 
-class IdentityPhysics(dinv.physics.Physics):
+class IdentityPhysics(deepinv.physics.Physics):
     def A(self, x):
         return x
     def A_adj(self, y):
