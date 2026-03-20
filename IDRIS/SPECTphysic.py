@@ -16,13 +16,13 @@ class SPECTphysics(deepinv.physics.Physics) :
 
     def A(self, x) :
         # Forward projector
-        x_np = x.detach().cpu().numpy()
+        x_np = x.detach()
         y_np = self.system_matrix.forward(x_np)
         return (torch.tensor(y_np, device = self.device , dtype = x.dtype))
     
     def A_adjoint(self,y):
         # backpropagation
-        y_np = y.detach().cpu().numpy()
+        y_np = y.detach()
         x_np = self.system_matrix.backward(y_np)
         return (torch.tensor(x_np, device = self.device, dtype = y.dtype))
     
