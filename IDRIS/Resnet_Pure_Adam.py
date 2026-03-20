@@ -231,9 +231,7 @@ class Reconstruction():
                     noise = torch.mul(noise, scalar)
                     rec_fp = noise + rec_fp
 
-                print(self.system_matrix.object_meta.dx)
-                print(self.system_matrix.object_meta.dy)
-                print(self.system_matrix.object_meta.dz)
+                print(self.system_matrix.object_meta.shape)
                 loss = loss_fn(y=proj, x_net=rec_fp, physics= SPECTphysics(system_matrix = self.system_matrix, device = self.device), model = Denoiz_Sino)
                 
                 self.LOSS[name].append(loss.item())
