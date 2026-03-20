@@ -18,13 +18,17 @@ class SPECTphysics(deepinv.physics.LinearPhysics) :
 
     def A(self, x) :
         # Forward projector
-        return self.A.forward(x)
+        x_np = x.detach().cpu().numpy()
+        y_np = self.A.forward(x_np)
+        return (torch.tensor(y_np, device = self.device , dtype = x.dtype))
     
     def A_adjoint(self,y):
         # backpropagation
-        return self.A.backward(y)
+        y_np = y.detach().cpu().numpy()
+        x_np = self.A.backward(y_np)
+        return (torch.tensor(x_np, device = self.device, dtype = y.dtype))
     
-    def A_dagger(self,x):
+    def A_dagger(self):
         # Not necessary 
         return('Not implemented')
 
