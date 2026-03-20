@@ -148,9 +148,7 @@ class Denoiz_Sino(nn.Module):
         #Backpropagation of the denoised sinogram
         bp = Projection_CNN.apply(self.matrix, filtred_sino, "backward")
         bp_norm = bp / (self.sens_image + 1e-6)
-
-        fpsino = Projection_CNN.apply(self.matrix, bp_norm, "forward")
-        return fpsino
+        return bp_norm
 
 class Reconstruction():
     def __init__(self):
@@ -186,7 +184,7 @@ class Reconstruction():
         """
         loss_name = 'UNPURE'
         self.cnn = ResNet_133().to(self.device)
-        self.fbpnet = Denoiz_Sino(self.proj, self.system_matrix).to(self.device)
+        self.recon_img = Denoiz_Sino(self.proj, self.system_matrix).to(self.device)
         name = loss_name + "_" + str(epochs) + "_ResNet_133_" + bruit + "_" 
         cnn_file = name + ".pth"
         loss_file = "loss_" + cnn_file
@@ -197,7 +195,7 @@ class Reconstruction():
 
         for file in directory.iterdir():
             if file.name == cnn_file:
-                self.fbpnet.load_state_dict(torch.load(directory / cnn_file, weights_only = False))
+                self.recon_img.load_state_dict(torch.load(directory / cnn_file, weights_only = False))
 
                 loss = torch.load(directory / loss_file, weights_only = False)
                 nrmse = torch.load(directory / nrmse_file, weights_only = False)
@@ -218,12 +216,12 @@ class Reconstruction():
         self.RC[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
         self.CRC[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
             
-        optimizer = torch.optim.Adam(self.fbpnet.parameters(), lr=1e-04)
+        optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
         data = [self.proj]
         loss_fn = SurePGLoss(sigma = 0.0, gain = 0.5, tau1 = 1e-3, tau2 = 1e-2, second_derivative = True, unsure = True)
         for proj in data:
             for ep in range(epochs):
-                rec_fp = self.fbpnet(proj)
+                rec_fp = self.recon_img(proj)
                 print(rec_fp.shape, proj.shape)
                 if bruit == "Y":
                     noise = torch.poisson(proj)
@@ -233,7 +231,7 @@ class Reconstruction():
                     rec_fp = noise + rec_fp
 
                 print(self.system_matrix.object_meta.shape)
-                loss = loss_fn(y=proj, x_net=rec_fp, physics= IdentityPhysics, model = Denoiz_Sino)
+                loss = loss_fn(y=proj, x_net=rec_fp, physics= SPECTphysics(self.system_matrix, device=self.device), model = Denoiz_Sino)
                 
                 self.LOSS[name].append(loss.item())
 
