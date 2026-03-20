@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import deepinv
 import pytomography
 
-class SPECTphysics(deepinv.physics.LinearPhysics) : 
+class SPECTphysics(deepinv.physics.Physics) : 
     def __init__(self, system_matrix, noise_model=None, device='cpu'):
         super().__init__(noise_model=noise_model)
         self.device = device
