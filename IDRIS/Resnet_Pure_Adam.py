@@ -222,7 +222,6 @@ class Reconstruction():
         for proj in data:
             for ep in range(epochs):
                 rec_fp = self.recon_img(proj)
-                print(rec_fp.shape, proj.shape)
                 if bruit == "Y":
                     noise = torch.poisson(proj)
                     scalar = np.random.random_sample()/2
@@ -230,7 +229,6 @@ class Reconstruction():
                     noise = torch.mul(noise, scalar)
                     rec_fp = noise + rec_fp
 
-                print(self.system_matrix.object_meta.shape)
                 loss = loss_fn(y=proj, x_net=rec_fp, physics= SPECTphysics(self.system_matrix, device=self.device), model = Denoiz_Sino(self.proj, self.system_matrix))
                 
                 self.LOSS[name].append(loss.item())
