@@ -45,7 +45,7 @@ def save_image(path,image_torch):
     :param str path: path to save the image file.
     :param torch.Tensor image_torch: image to save.
     """
-    image_np = image_torch.cpu().numpy()
+    image_np = image_torch.cpu().numpy().astype(np.float32)
     image_itk = sitk.GetImageFromArray(image_np)
     sitk.WriteImage(image_itk, path)
 
