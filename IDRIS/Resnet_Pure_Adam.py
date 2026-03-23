@@ -160,7 +160,7 @@ class Reconstruction():
         self.proj = self.proj.to(self.device)
 
         self.cnn = None
-        self.fbpnet = None
+        self.recon_img = None
 
         self.LOSS = {}
         self.NRMSE = {}
@@ -215,10 +215,12 @@ class Reconstruction():
         self.CNR[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
         self.RC[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
         self.CRC[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
-            
+
+        self.recon_img.train()
         optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
         data = [self.proj]
         loss_fn = SurePGLoss(sigma = 0.0, gain = 0.5, tau1 = 1e-3, tau2 = 1e-2, second_derivative = True, unsure = True)
+        physic = SPECTphysics(self.system_matrix, device=self.device)
         for proj in data:
             for ep in range(epochs):
                 rec_fp = self.recon_img(proj)
@@ -229,25 +231,27 @@ class Reconstruction():
                     noise = torch.mul(noise, scalar)
                     rec_fp = noise + rec_fp
 
-                loss = loss_fn(y=proj, x_net=rec_fp, physics= SPECTphysics(self.system_matrix, device=self.device), model = Denoiz_Sino(self.proj, self.system_matrix))
+                loss = loss_fn(y=proj, x_net=rec_fp, physics= physic, model = self.recon_img)
                 
                 self.LOSS[name].append(loss.item())
 
-                bp_ep = self.system_matrix.backward(rec_fp)
-                recon_ep = bp_ep * torch.pi / self.system_matrix.proj_meta.shape[0]
+                with torch.no_grad() :
+                    
+                    bp_ep = self.system_matrix.backward(rec_fp)
+                    recon_ep = bp_ep * torch.pi / self.system_matrix.proj_meta.shape[0]
 
-                self.NRMSE[name].append(NRMSE(recon_ep, self.labels, self.src))
+                    self.NRMSE[name].append(NRMSE(recon_ep, self.labels, self.src))
 
-                for k in range(4):
-                    self.CNR[name][f'{k+1}'].append(CNR(recon_ep, k + 2, self.labels))
-                    self.RC[name][f'{k+1}'].append(RC(recon_ep, k + 2, self.labels, self.src))
-                    self.CRC[name][f'{k+1}'].append(CRC(recon_ep, k + 2, self.labels, self.src))
-                
+                    for k in range(4):
+                        self.CNR[name][f'{k+1}'].append(CNR(recon_ep, k + 2, self.labels))
+                        self.RC[name][f'{k+1}'].append(RC(recon_ep, k + 2, self.labels, self.src))
+                        self.CRC[name][f'{k+1}'].append(CRC(recon_ep, k + 2, self.labels, self.src))
+                 
                 loss.backward()
                 optimizer.step()
                 optimizer.zero_grad()
 
-        torch.save(self.fbpnet.state_dict(), directory / cnn_file)
+        torch.save(self.recon_img.state_dict(), directory / cnn_file)
         torch.save(self.LOSS[name], directory / loss_file)
         torch.save(self.NRMSE[name], directory / nrmse_file)
         torch.save(self.CNR[name], directory / cnr_file)
@@ -263,11 +267,11 @@ class Reconstruction():
         :param name: name of the output file
         """
         
-        self.fbpnet.eval()
+        self.recon_img.eval()
 
         with torch.no_grad():
             # sino = self.fbpnet(self.proj)
-            filtred_sino = self.fbpnet.cnn(self.proj)
+            filtred_sino = self.recon_img.cnn(self.proj)
             bp = self.system_matrix.backward(filtred_sino)
             bp_norm = bp * torch.pi / self.system_matrix.proj_meta.shape[0]
             fp = self.system_matrix.forward(bp_norm)
