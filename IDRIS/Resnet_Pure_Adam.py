@@ -131,22 +131,22 @@ class Projection_CNN(torch.autograd.Function):
 
 class Denoiz_Sino(nn.Module):
     r"Define the CNN Net and a ramp filter in order to denoise the Poisson noise directly from the Sinogramm"
-    def __init__(self, sino, matrix ) : 
+    def __init__(self, sino, physic ) : 
         super(Denoiz_Sino, self).__init__()
         self.cnn = ResNet_133()
         self.relu = nn.ReLU()
         self.sino = sino
-        self.matrix = matrix 
+        self.physic = physic 
         self.sino_ones = torch.ones_like(sino)  #usefull for the normalisation of the data
-        self.sens_image = self.matrix.backward(self.sino_ones) #usefull for the normalisation of the data
+        self.sens_image = self.physic.backward(self.sino_ones) #usefull for the normalisation of the data
 
-    def forward(self,sino):
+    def forward(self,sino, physics=None):
         r""
         #Denoise the sinogramm by appliying the cnn then de ramp filter
         cnn_sino = self.cnn(sino)
         filtred_sino = torch.abs(cnn_sino)
         #Backpropagation of the denoised sinogram
-        bp = Projection_CNN.apply(self.matrix, filtred_sino, "backward")
+        bp = Projection_CNN.apply(self.physic, filtred_sino, "backward")
         bp_norm = bp / (self.sens_image + 1e-6)
         return bp_norm
 
@@ -236,7 +236,7 @@ class Reconstruction():
                 self.LOSS[name].append(loss.item())
 
                 with torch.no_grad() :
-                    
+
                     bp_ep = self.system_matrix.backward(rec_fp)
                     recon_ep = bp_ep * torch.pi / self.system_matrix.proj_meta.shape[0]
 
