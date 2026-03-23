@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import deepinv
 import pytomography
 import json
+import time
 from deepinv.loss.loss import Loss
 
 from typing import TYPE_CHECKING, Callable
@@ -192,7 +193,7 @@ class Reconstruction():
         cnr_file = "cnr_" + cnn_file
         rc_file = "rc_" + cnn_file
         crc_file = "crc_" + cnn_file
-
+        start_time = time.perf_counter()
         for file in directory.iterdir():
             if file.name == cnn_file:
                 self.recon_img.load_state_dict(torch.load(directory / cnn_file, weights_only = False))
@@ -221,6 +222,7 @@ class Reconstruction():
         data = [self.proj]
         loss_fn = SurePGLoss(sigma = 0.0, gain = 0.5, tau1 = 1e-3, tau2 = 1e-2, second_derivative = True, unsure = True)
         physic = SPECTphysics(self.system_matrix, device=self.device)
+
         for proj in data:
             for ep in range(epochs):
                 rec_fp = self.recon_img(proj)
@@ -259,7 +261,8 @@ class Reconstruction():
         torch.save(self.CRC[name], directory / crc_file)
 
         self.apply(file_name)
-
+        end_time = time.perf_counter()
+        print(f"Total training time : {end_time - start_time:.2f} seconds")
     
     def apply(self, name):
         r"""Apply the trained FBP CNN network to a sinogram and save the result true image.
