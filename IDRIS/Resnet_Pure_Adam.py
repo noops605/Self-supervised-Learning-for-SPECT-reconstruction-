@@ -271,16 +271,14 @@ class Reconstruction():
 
         with torch.no_grad():
             # sino = self.fbpnet(self.proj)
-            filtred_sino = self.recon_img.cnn(self.proj)
-            bp = self.system_matrix.backward(filtred_sino)
-            bp_norm = bp * torch.pi / self.system_matrix.proj_meta.shape[0]
-            fp = self.system_matrix.forward(bp_norm)
+            filtred_bp = self.recon_img(self.proj)
+            recon = filtred_bp * torch.pi / self.system_matrix.proj_meta.shape[0]
 
             out = name + ".nii.gz"
 
 
             
-            save_image(Path("apply_img")/out, fp)
+            save_image(Path("apply_img")/out, recon)
 
 
 def main():
