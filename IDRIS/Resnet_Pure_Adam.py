@@ -304,7 +304,7 @@ def main():
     METRIC_SOURCE_DIR = cfg["metric_source"]
 
     app = Reconstruction()
-    directory = Path("output_main")
+    directory = Path(cfg["output_main"])
 
     if args.command == "train":
         app.train(args.epochs, args.noise, directory, args.name)

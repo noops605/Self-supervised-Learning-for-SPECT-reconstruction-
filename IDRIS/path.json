@@ -3,12 +3,14 @@
     "data_dir": "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp",
     "models_dir": "output_main",
     "metric_label" : "metrics/labels_4mm.mha",
-    "metric_source" : "metrics/source_4mm.mha"
+    "metric_source" : "metrics/source_4mm.mha",
+    "output_main" : "output_main"
   },
   "jz": {
     "data_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/IEC_Exp",
     "models_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
     "metric_label" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/labels_4mm.mha",
-    "metric_source" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/source_4mm.mha"
+    "metric_source" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/source_4mm.mha",
+    "output_main" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main"
   }
 }
