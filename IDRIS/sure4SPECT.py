@@ -435,17 +435,16 @@ class SurePGLoss(Loss):
         meas1 = physics.forward(x_net)
         meas2 = physics.forward(model(y + self.tau1 * b1, physics))
 
-        loss_mc = (meas1 - y).pow(2).reshape(y.size(0), -1).mean(1)
+        loss_mc = (meas1 - y).pow(2).mean()
 
         loss_div1 = (
             2
             / self.tau1
             * ((b1 * (self.gain * y + self.sigma2)) * (meas2 - meas1))
-            .reshape(y.size(0), -1)
-            .mean(1)
+            .mean()
         )
 
-        offset = -self.gain * y.reshape(y.size(0), -1).mean(1) - self.sigma2
+        offset = -self.gain * y.mean() - self.sigma2
 
         if self.unsure:  # update the estimate of the noise levels
             div = loss_div1.mean()
@@ -474,7 +473,7 @@ class SurePGLoss(Loss):
                 * self.sigma2
                 * self.gain
                 / (self.tau2**2)
-                * (b2 * (meas2p + meas2n - 2 * meas1)).reshape(y.size(0), -1).mean(1)
+                * (b2 * (meas2p + meas2n - 2 * meas1)).mean()
             )
         else:
             loss_div2 = torch.zeros_like(loss_div1)
