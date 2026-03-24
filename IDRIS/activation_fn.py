@@ -18,10 +18,9 @@ class MetaSin(nn.Module):
         p_init = torch.rand(K)* torch.pi
         self.p = nn.Parameter(p_init)
 
-    def forward(self, x) : 
-        res = 0
-        for k in range(self.K) :
-            res += self.c[k+1]* torch.sin(self.f[k]*x + self.p[k])
-
+    def forward(self, x):
+        x_expanded = x.unsqueeze(-1)
+        res = torch.sin(self.f * x_expanded + self.p)
+        res = (self.c[1:] * res).sum(dim=-1)
         return res + self.c[0] * x.relu()
 
