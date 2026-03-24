@@ -1,5 +1,6 @@
 import torch
 import torch.nn as nn
+from activation_fn import MetaSin
 
 
 def double_conv(input_channel, output_channel):
@@ -135,7 +136,8 @@ class Residual_block_133(nn.Module):
     def __init__(self, input_channel):
         super(Residual_block_133, self).__init__()
         self.block = double_conv_133(input_channel, input_channel)
-        self.relu = nn.ReLU()
+        #self.relu = nn.ReLU()
+        self.metasin = MetaSin(5) #Choose between the two activation functions 
 
     def forward(self, x):
         r"""Forward method for the residual block, adding the input to the output of the convolutional block and applying ReLU activation.
@@ -143,7 +145,7 @@ class Residual_block_133(nn.Module):
 
         :param torch.Tensor x: input tensor to be processed by the residual block.
         """
-        output = self.relu(self.block(x) + x)
+        output = self.metasin(self.block(x) + x)
         return output
 
 class CNN(nn.Module):
