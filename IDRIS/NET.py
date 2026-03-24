@@ -153,7 +153,7 @@ class Residual_block_133_metasin(nn.Module):
     :param int input_channel: number of input channels.
     """
     def __init__(self, input_channel):
-        super(Residual_block_133, self).__init__()
+        super(Residual_block_133_metasin, self).__init__()
         self.block = double_conv_133(input_channel, input_channel)
         self.metasin = MetaSin(3) 
 
