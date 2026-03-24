@@ -116,7 +116,7 @@ def unsure_gradient_step(
         saved_grad = grad
     else:
         saved_grad = momentum * saved_grad + (1.0 - momentum) * grad
-    return param + step_size * grad, saved_grad, init_flag
+    return param + step_size * saved_grad, saved_grad, init_flag
 
 
 class SureGaussianLoss(Loss):
