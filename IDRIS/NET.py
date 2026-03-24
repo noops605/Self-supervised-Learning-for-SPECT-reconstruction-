@@ -155,7 +155,7 @@ class Residual_block_133_metasin(nn.Module):
     def __init__(self, input_channel):
         super(Residual_block_133_metasin, self).__init__()
         self.block = double_conv_133(input_channel, input_channel)
-        self.metasin = MetaSin(6) 
+        self.metasin = MetaSin(5) 
 
     def forward(self, x):
         r"""Forward method for the residual block, adding the input to the output of the convolutional block and applying ReLU activation.
