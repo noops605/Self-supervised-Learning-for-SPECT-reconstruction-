@@ -264,60 +264,59 @@ class Reconstruction():
         torch.save(self.RC[name], directory / rc_file)
         torch.save(self.CRC[name], directory / crc_file)
 
-        apply(file_name)
+        self.apply(file_name)
         end_time = time.perf_counter()
         print(f"Total training time : {end_time - start_time:.2f} seconds")
-
-def apply(self, name):
-        r"""Apply the trained FBP CNN network to a sinogram and save the result true image.
-        
-        :param name: name of the output file
-        """
-        
-        self.recon_img.eval()
-
-        with torch.no_grad():
-            # sino = self.fbpnet(self.proj)
-            filtred_bp = self.recon_img(self.proj)
-            recon = filtred_bp * torch.pi / self.system_matrix.proj_meta.shape[0]
-
-            out = name + ".nii.gz"
-
-
+    def apply(self, name):
+            r"""Apply the trained FBP CNN network to a sinogram and save the result true image.
             
-            save_image(Path("apply_img")/out, recon)
+            :param name: name of the output file
+            """
+            
+            self.recon_img.eval()
+
+            with torch.no_grad():
+                # sino = self.fbpnet(self.proj)
+                filtred_bp = self.recon_img(self.proj)
+                recon = filtred_bp * torch.pi / self.system_matrix.proj_meta.shape[0]
+
+                out = name + ".nii.gz"
 
 
-def main():
-    r"""Core of the reconstruction pipeline. Using argparse to enter the argument needed for the training process.
-    """
-    parser = argparse.ArgumentParser(
-        description="Reconstruction pipeline using CNN + FBP"
-    )
-
-    subparsers = parser.add_subparsers(dest="command", required=True)
+                
+                save_image(Path("apply_img")/out, recon)
 
 
-    train_parser = subparsers.add_parser("train", help="Train a model")
-    train_parser.add_argument("--epochs", type = int, required = True, help = "Number of epochs")
-    train_parser.add_argument("--sigma_scale", type = int, required= True, help = "Proportion of Gaussian noise of the sinogramm to add to the Net")
-    train_parser.add_argument("--name", type = str, required = True, help = "Output file name")
-    train_parser.add_argument("--env", type=str, choices=["local","jz"], default="local")
-    args = parser.parse_args()
-    global DATA_DIR, MODELS_DIR, METRIC_LABEL_DIR, METRIC_SOURCE_DIR
-    with open("path.json") as f :
-        cfg = json.load(f)[args.env]
-    DATA_DIR = cfg["data_dir"]
-    MODELS_DIR = cfg["models_dir"]
-    METRIC_LABEL_DIR = cfg["metric_label"]
-    METRIC_SOURCE_DIR = cfg["metric_source"]
+    def main():
+        r"""Core of the reconstruction pipeline. Using argparse to enter the argument needed for the training process.
+        """
+        parser = argparse.ArgumentParser(
+            description="Reconstruction pipeline using CNN + FBP"
+        )
 
-    app = Reconstruction()
-    directory = Path(cfg["output_main"])
-
-    if args.command == "train":
-        app.train(args.epochs, args.sigma_scale, directory, args.name)
+        subparsers = parser.add_subparsers(dest="command", required=True)
 
 
-if __name__ == "__main__":
-    main()
+        train_parser = subparsers.add_parser("train", help="Train a model")
+        train_parser.add_argument("--epochs", type = int, required = True, help = "Number of epochs")
+        train_parser.add_argument("--sigma_scale", type = int, required= True, help = "Proportion of Gaussian noise of the sinogramm to add to the Net")
+        train_parser.add_argument("--name", type = str, required = True, help = "Output file name")
+        train_parser.add_argument("--env", type=str, choices=["local","jz"], default="local")
+        args = parser.parse_args()
+        global DATA_DIR, MODELS_DIR, METRIC_LABEL_DIR, METRIC_SOURCE_DIR
+        with open("path.json") as f :
+            cfg = json.load(f)[args.env]
+        DATA_DIR = cfg["data_dir"]
+        MODELS_DIR = cfg["models_dir"]
+        METRIC_LABEL_DIR = cfg["metric_label"]
+        METRIC_SOURCE_DIR = cfg["metric_source"]
+
+        app = Reconstruction()
+        directory = Path(cfg["output_main"])
+
+        if args.command == "train":
+            app.train(args.epochs, args.sigma_scale, directory, args.name)
+
+
+    if __name__ == "__main__":
+        main()
