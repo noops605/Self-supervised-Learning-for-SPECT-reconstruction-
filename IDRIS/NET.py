@@ -407,9 +407,9 @@ class ResNet_133(nn.Module):
         x = self.conv_10(x)
 
         if self.batch_size == 1 : 
-            output = self.conv_1(x.squeeze(0).squeeze(0))
+            output = x.squeeze(0).squeeze(0)
         else: 
-            output = self.conv_1(x.squeeze(1))
+            output = x.squeeze(1)
 
         return output
 
