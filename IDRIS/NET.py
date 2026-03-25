@@ -364,17 +364,17 @@ class ResNet_133(nn.Module):
     r"""Residual network architecture with 9 residual blocks, each containing two 3D convolutions with kernel size 1x3x3, padding 0x1x1, and ReLU activation.
     The number of channels is kept constant at 32 for all the convolutional layers.
     """
-    def __init__(self):
+    def __init__(self, input_shape):
         super(ResNet_133, self).__init__()
-
+        self.input_shape = input_shape
         self.relu = nn.ReLU()
 
-        self.conv_1 = nn.Conv3d(1, 32, kernel_size = (1, 3, 3), padding = (0, 1, 1))
+        self.conv_1 = nn.Conv3d(self.input_shape, 32, kernel_size = (1, 3, 3), padding = (0, 1, 1))
         self.res_1 = Residual_block_133_metasin(32)
         self.res_2 = Residual_block_133(32)
         self.res_3 = Residual_block_133(32)
         self.res_4 = Residual_block_133(32)
-        self.res_5 = Residual_block_133_metasin(32)
+        self.res_5 = Residual_block_133(32)
         self.res_6 = Residual_block_133(32)
         self.res_7 = Residual_block_133(32)
         self.res_8 = Residual_block_133(32)

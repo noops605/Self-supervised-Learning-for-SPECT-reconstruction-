@@ -133,7 +133,7 @@ class Sino_Net(nn.Module):
     r"""Define the CNN Net and a ramp filter in order to denoise the Poisson noise directly from the Sinogramm"""
     def __init__(self, sino, sigma_scale,physic):
         super(Sino_Net, self).__init__()
-        self.cnn = ResNet_133()
+        self.cnn = ResNet_133(2)
         self.cnn2 = RUNet()
         self.relu = nn.ReLU()
         self.sino = sino
@@ -146,9 +146,7 @@ class Sino_Net(nn.Module):
         r"""Denoise the sinogramm by appliying the cnn then de ramp filter"""
 
         ascomb_sino = self.sigma_scale*2*torch.sqrt(sino + 3/8) #apply the ascomb transform to produce a Gaussian noise coupled with the poisson noise original sinogramm, both are then added to the input
-        sino = sino.unsqueeze(0).unsqueeze(0)
-        ascomb_sino = ascomb_sino.unsqueeze(0).unsqueeze(0)
-        cnn_input = torch.cat([sino,ascomb_sino],dim=1)
+        cnn_input = torch.cat([sino,ascomb_sino],dim=0)
 
         cnn_sino = self.cnn(cnn_input)
 
