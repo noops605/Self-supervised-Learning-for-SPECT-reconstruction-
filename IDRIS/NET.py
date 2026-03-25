@@ -371,7 +371,7 @@ class ResNet_133(nn.Module):
         self.relu = nn.ReLU()
 
         self.conv_1 = nn.Conv3d(self.batch_size, 32, kernel_size = (1, 3, 3), padding = (0, 1, 1))
-        self.res_1 = Residual_block_133_metasin(32)
+        self.res_1 = Residual_block_133(32)
         self.res_2 = Residual_block_133(32)
         self.res_3 = Residual_block_133(32)
         self.res_4 = Residual_block_133(32)
@@ -379,7 +379,7 @@ class ResNet_133(nn.Module):
         self.res_6 = Residual_block_133(32)
         self.res_7 = Residual_block_133(32)
         self.res_8 = Residual_block_133(32)
-        self.res_9 = Residual_block_133_metasin(32)
+        self.res_9 = Residual_block_133(32)
         self.conv_10 = nn.Conv3d(32, 1, kernel_size = (1, 3, 3), padding = (0, 1, 1))
 
     def forward(self, x):
