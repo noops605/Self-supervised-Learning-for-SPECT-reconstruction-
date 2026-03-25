@@ -264,7 +264,7 @@ class Reconstruction():
         torch.save(self.RC[name], directory / rc_file)
         torch.save(self.CRC[name], directory / crc_file)
 
-        self.apply(file_name)
+        apply(file_name)
         end_time = time.perf_counter()
         print(f"Total training time : {end_time - start_time:.2f} seconds")
 

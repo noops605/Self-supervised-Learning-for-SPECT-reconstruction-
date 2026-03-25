@@ -370,7 +370,7 @@ class ResNet_133(nn.Module):
         self.batch_size = batch_size
         self.relu = nn.ReLU()
 
-        self.conv_1 = nn.Conv3d(self.batch_size, 32, kernel_size = (1, 3, 3), padding = (0, 1, 1))
+        self.conv_1 = nn.Conv3d(self.input_canals, 32, kernel_size = (1, 3, 3), padding = (0, 1, 1))
         self.res_1 = Residual_block_133(32)
         self.res_2 = Residual_block_133(32)
         self.res_3 = Residual_block_133(32)
@@ -407,11 +407,9 @@ class ResNet_133(nn.Module):
         x = self.conv_10(x)
 
         if self.batch_size == 1 : 
-            output = x.squeeze(0)
-            output = output.mean(dim=0) 
+            output = x.squeeze(0).squeeze(0)
         else: 
-            output = x.mean(dim=1)
-
+            output = x.squeeze(1)
         return output
 
 class Encode_block_RU(nn.Module):
