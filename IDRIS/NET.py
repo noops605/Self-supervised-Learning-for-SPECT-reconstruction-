@@ -407,9 +407,10 @@ class ResNet_133(nn.Module):
         x = self.conv_10(x)
 
         if self.batch_size == 1 : 
-            output = x.squeeze(0).squeeze(0)
+            output = x.squeeze(0)
+            output = output.mean(dim=0) 
         else: 
-            output = x.squeeze(1)
+            output = x.mean(dim=1)
 
         return output
 
