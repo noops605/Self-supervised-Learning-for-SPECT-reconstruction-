@@ -193,7 +193,7 @@ class Reconstruction():
         self.sigma_scale = sigma_scale
         self.cnn1 = ResNet_133()
         self.cnn2 = RUNet()
-        self.recon_img = Sino_Net(self.proj, self.sigma_scale, self.system_matrix)
+        self.recon_img = Sino_Net(self.proj, self.sigma_scale, self.system_matrix).to(self.device)
 
         name = loss_name + "_" + str(epochs) + "_ResNet_133_" + "_Runet_"
         cnn_file = name + ".pth"
