@@ -133,7 +133,7 @@ class Sino_Net(nn.Module):
     r"""Define the CNN Net and a ramp filter in order to denoise the Poisson noise directly from the Sinogramm"""
     def __init__(self, sino, sigma_scale,physic):
         super(Sino_Net, self).__init__()
-        self.cnn = ResNet_133(2)
+        self.cnn = ResNet_133(input_canals=2)
         self.cnn2 = RUNet()
         self.relu = nn.ReLU()
         self.sino = sino
