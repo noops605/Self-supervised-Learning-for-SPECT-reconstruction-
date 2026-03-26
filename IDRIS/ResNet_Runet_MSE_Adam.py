@@ -189,7 +189,7 @@ class Reconstruction():
     
     def train(self, epochs, sigma_scale, directory, file_name) : 
 
-        loss_name = 'MSE'
+        loss_name = 'UNPGURE'
         self.sigma_scale = sigma_scale
         self.cnn1 = ResNet_133()
         self.cnn2 = RUNet()
@@ -231,13 +231,14 @@ class Reconstruction():
         self.recon_img.train()
         optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
         data = [self.proj]
-        loss_fn = torch.nn.MSELoss()
+        loss_fn = SurePGLoss(sigma = 0.0, gain = 0.5, tau1 = 1e-3, tau2 = 1e-2, second_derivative = True, unsure = True)
+        physic = SPECTphysics(self.system_matrix, device=self.device)
 
         for proj in data:
             for ep in range(epochs):
                 rec_fp = Projection_CNN.apply(self.system_matrix, self.recon_img(proj), "forward")
 
-                loss = loss_fn(rec_fp, proj)
+                loss = loss_fn(y=proj, x_net=rec_fp, physics= physic, model = self.recon_img)
                 
                 self.LOSS[name].append(loss.item())
 
