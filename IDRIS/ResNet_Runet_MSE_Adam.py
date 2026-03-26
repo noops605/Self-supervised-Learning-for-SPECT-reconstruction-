@@ -287,36 +287,36 @@ class Reconstruction():
                 save_image(Path("apply_img")/out, recon)
 
 
-    def main():
-        r"""Core of the reconstruction pipeline. Using argparse to enter the argument needed for the training process.
-        """
-        parser = argparse.ArgumentParser(
-            description="Reconstruction pipeline using CNN + FBP"
-        )
+def main():
+    r"""Core of the reconstruction pipeline. Using argparse to enter the argument needed for the training process.
+    """
+    parser = argparse.ArgumentParser(
+        description="Reconstruction pipeline using CNN + FBP"
+    )
 
-        subparsers = parser.add_subparsers(dest="command", required=True)
-
-
-        train_parser = subparsers.add_parser("train", help="Train a model")
-        train_parser.add_argument("--epochs", type = int, required = True, help = "Number of epochs")
-        train_parser.add_argument("--sigma_scale", type = int, required= True, help = "Proportion of Gaussian noise of the sinogramm to add to the Net")
-        train_parser.add_argument("--name", type = str, required = True, help = "Output file name")
-        train_parser.add_argument("--env", type=str, choices=["local","jz"], default="local")
-        args = parser.parse_args()
-        global DATA_DIR, MODELS_DIR, METRIC_LABEL_DIR, METRIC_SOURCE_DIR
-        with open("path.json") as f :
-            cfg = json.load(f)[args.env]
-        DATA_DIR = cfg["data_dir"]
-        MODELS_DIR = cfg["models_dir"]
-        METRIC_LABEL_DIR = cfg["metric_label"]
-        METRIC_SOURCE_DIR = cfg["metric_source"]
-
-        app = Reconstruction()
-        directory = Path(cfg["output_main"])
-
-        if args.command == "train":
-            app.train(args.epochs, args.sigma_scale, directory, args.name)
+    subparsers = parser.add_subparsers(dest="command", required=True)
 
 
-    if __name__ == "__main__":
-        main()
+    train_parser = subparsers.add_parser("train", help="Train a model")
+    train_parser.add_argument("--epochs", type = int, required = True, help = "Number of epochs")
+    train_parser.add_argument("--sigma_scale", type = int, required= True, help = "Proportion of Gaussian noise of the sinogramm to add to the Net")
+    train_parser.add_argument("--name", type = str, required = True, help = "Output file name")
+    train_parser.add_argument("--env", type=str, choices=["local","jz"], default="local")
+    args = parser.parse_args()
+    global DATA_DIR, MODELS_DIR, METRIC_LABEL_DIR, METRIC_SOURCE_DIR
+    with open("path.json") as f :
+        cfg = json.load(f)[args.env]
+    DATA_DIR = cfg["data_dir"]
+    MODELS_DIR = cfg["models_dir"]
+    METRIC_LABEL_DIR = cfg["metric_label"]
+    METRIC_SOURCE_DIR = cfg["metric_source"]
+
+    app = Reconstruction()
+    directory = Path(cfg["output_main"])
+
+    if args.command == "train":
+        app.train(args.epochs, args.sigma_scale, directory, args.name)
+
+
+if __name__ == "__main__":
+    main()
