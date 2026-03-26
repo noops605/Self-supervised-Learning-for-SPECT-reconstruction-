@@ -146,7 +146,7 @@ class Sino_Net(nn.Module):
         r"""Denoise the sinogramm by appliying the cnn then de ramp filter"""
 
         ascomb_sino = self.sigma_scale*2*torch.sqrt(sino + 3/8) #apply the ascomb transform to produce a Gaussian noise coupled with the poisson noise original sinogramm, both are then added to the input
-        cnn_input = torch.cat([sino,ascomb_sino],dim=0)
+        cnn_input = torch.stack([sino, ascomb_sino], dim=0)
 
         cnn_sino = self.cnn(cnn_input)
 
