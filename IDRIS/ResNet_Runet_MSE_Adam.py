@@ -230,7 +230,7 @@ class Reconstruction():
     
     def train(self, epochs, sigma_scale, directory, file_name) : 
 
-        loss_name = 'UNPGURE'
+        loss_name = 'MSE'
         self.sigma_scale = sigma_scale
         self.cnn1 = ResNet_133()
         self.cnn2 = RUNet()
