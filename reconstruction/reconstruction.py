@@ -65,4 +65,4 @@ reconstructed_object = reconstruction_algorithm(n_iters= n_iters, n_subsets=n_su
 reconstructed_object = reconstructed_object * mask_tensor
 
 # Note that here I juste save an image without taking in account the spacing, origin etc
-save_image(output_path/'OSEM_VP0_Liver.nii.gz', reconstructed_object)
+save_image(output_path/'OSEM_VP0_Gallbladder.nii.gz', reconstructed_object)
