@@ -68,10 +68,10 @@ def init(input_path):
     n_iters, n_subsets = 10, 8
 
     # Open DICOM
-    if str(input_path).endswith('IEC_Exp') : 
-        path_CT = input_path  + '/CT'
+    if str(input_path).endswith('IEC_EXP') : 
+        path_CT = input_path  / 'CT'
         files_CT = [os.path.join(path_CT, file) for file in os.listdir(path_CT)]
-        file_NM = input_path  + '/projection_data.dcm'
+        file_NM = input_path  / 'projection_data.dcm'
         proj = dicom.get_projections(file_NM, index_peak=index_peak)
         scatter = dicom.get_energy_window_scatter_estimate(file_NM, index_peak=index_peak, index_lower=index_lower, index_upper=index_upper)
 
