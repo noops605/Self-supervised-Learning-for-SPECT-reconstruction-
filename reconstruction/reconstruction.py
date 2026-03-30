@@ -2,6 +2,8 @@ import torch
 from pathlib import Path
 import SimpleITK as sitk
 import numpy as np
+import nibabel as nib
+import json
 from pytomography.metadata.SPECT import SPECTObjectMeta, SPECTProjMeta
 from pytomography.projectors.SPECT import SPECTSystemMatrix
 from pytomography.transforms.SPECT import SPECTAttenuationTransform, SPECTPSFTransform
@@ -29,8 +31,8 @@ radii = 28
 n_iters, n_subsets = 10, 8
 
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-input_path = Path("nuclivision_dataset/VP/0")
-output_path = Path("nuclivision_dataset/VP/0")
+input_path = Path("/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0")
+output_path = Path("/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main")
 
 attmap = open_image(input_path/"attmap.nii.gz").to(device)
 proj = open_image(input_path/"projection.nii.gz").to(device)
@@ -55,9 +57,12 @@ system_matrix = SPECTSystemMatrix(
     proj_meta = proj_meta)
 
 # Reconstruction
+mask_np = nib.load(str("/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0/segmentation/mask_liver.nii.gz")).get_fdata()
+mask_tensor = torch.tensor(mask_np, device = self.device, dtype = torch.float32)
 likelihood = PoissonLogLikelihood(system_matrix, projections=proj)
 reconstruction_algorithm = OSEM(likelihood)                                                 # You can replace this par any pytomography or homemade algorithm 
 reconstructed_object = reconstruction_algorithm(n_iters= n_iters, n_subsets=n_subsets)      # using system_matrix.forward/system_matrix.backward  
+reconstructed_object = reconstructed_object * mask
 
 # Note that here I juste save an image without taking in account the spacing, origin etc
-save_image(output_path/'test_rec.nii.gz', reconstructed_object)
+save_image(output_path/'OSEM_VP0_Liver.nii.gz', reconstructed_object)
