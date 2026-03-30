@@ -331,7 +331,7 @@ class Reconstruction():
                                 "mask_lession_7", "mask_lession_8", "mask_lession_9", "mask_liver", "mask_pancreas",
                                   "mask_small_bowel","mask_spleen", "mask_stomach", "mask_urinary_bladder"]
                     for mask in L_mask : 
-                        mask_np = nib.load(str(DATA_DIR + "/reconstruction/" + mask + ".nii.gz")).get_fdata()
+                        mask_np = nib.load(str(DATA_DIR + "/segmentation/" + mask + ".nii.gz")).get_fdata()
                         mask_tensor = torch.tensor(mask_np, device = self.device, dtype = torch.float32)
                         recon_mask = recon * mask_tensor
                         save_image(Path("apply_img")/(name + "_" + mask + ".nii.gz"), recon_mask)
