@@ -236,7 +236,7 @@ class Reconstruction():
         self.cnn2 = RUNet()
         self.recon_img = Sino_Net(self.proj, self.sigma_scale, self.system_matrix).to(self.device)
 
-        name = loss_name + "_" + str(epochs) + "_ResNet_133_" + "_Runet_"
+        name = 'file_name'
         cnn_file = name + ".pth"
         loss_file = "loss_" + cnn_file
         nrmse_file = "nrmse_" + cnn_file
