@@ -252,14 +252,16 @@ class Reconstruction():
 
                 loss = torch.load(directory / loss_file, weights_only = False)
                 nrmse = torch.load(directory / nrmse_file, weights_only = False)
-                cnr = torch.load(directory / cnr_file, weights_only = False)
-                rc = torch.load(directory / rc_file, weights_only = False)
-                crc = torch.load(directory / crc_file, weights_only = False)
+                if DATA_DIR.endswith("IEC_Exp") :  #Those metrics are only usefull with the IEC Exp
+                    cnr = torch.load(directory / cnr_file, weights_only = False)
+                    rc = torch.load(directory / rc_file, weights_only = False)
+                    crc = torch.load(directory / crc_file, weights_only = False)
+                    self.CNR[name] = cnr
+                    self.RC[name] = rc
+                    self.CRC[name] = crc
                 self.LOSS[name] = loss
                 self.NRMSE[name] = nrmse
-                self.CNR[name] = cnr
-                self.RC[name] = rc
-                self.CRC[name] = crc
+
                 self.apply(file_name)
                 return
 
@@ -289,7 +291,7 @@ class Reconstruction():
                     recon_ep = bp_ep * torch.pi / self.system_matrix.proj_meta.shape[0]
 
                     self.NRMSE[name].append(NRMSE(recon_ep, self.labels, self.src))
-
+                if DATA_DIR.endswith("IEC_Exp") :  #Those metrics are only usefull with the IEC Exp
                     for k in range(4):
                         self.CNR[name][f'{k+1}'].append(CNR(recon_ep, k + 2, self.labels))
                         self.RC[name][f'{k+1}'].append(RC(recon_ep, k + 2, self.labels, self.src))
@@ -302,9 +304,10 @@ class Reconstruction():
         torch.save(self.recon_img.state_dict(), directory / cnn_file)
         torch.save(self.LOSS[name], directory / loss_file)
         torch.save(self.NRMSE[name], directory / nrmse_file)
-        torch.save(self.CNR[name], directory / cnr_file)
-        torch.save(self.RC[name], directory / rc_file)
-        torch.save(self.CRC[name], directory / crc_file)
+        if DATA_DIR.endswith("IEC_Exp") : 
+            torch.save(self.CNR[name], directory / cnr_file)
+            torch.save(self.RC[name], directory / rc_file)
+            torch.save(self.CRC[name], directory / crc_file)
 
         self.apply(file_name)
         end_time = time.perf_counter()
