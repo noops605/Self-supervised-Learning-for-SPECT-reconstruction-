@@ -10,6 +10,7 @@ import deepinv
 import pytomography
 import json
 import time
+import nibabel as nib
 from deepinv.loss.loss import Loss
 
 from typing import TYPE_CHECKING, Callable
@@ -49,48 +50,87 @@ def save_image(path,image_torch):
     sitk.WriteImage(image_itk, path)
 
 def init(input_path):
-    r"""Initialize the reconstruction system for the IEC patient. That includes the load
+    r"""Initialize the reconstruction system for the IEC patient . That includes the load
     of the attenuation and psf, the load of the sinograms and the construction of the system matrix.
     Returns the system matrix and the sinograms.
     
     :param pathlib.Path input_path: path to the input data directory.
     """
-    index_peak = 0      
-    index_lower = 1    
+    # My data are in .nii (Nifty) so they have fewer metadata than .dcom (DICOM) so I can't compute the SystemMatrix then I assume that the matrix is still the same between the IEC and de virtual patients
+    index_peak = 0    
+    index_lower = 1
     index_upper = 2
-
+    device = 'cuda' if torch.cuda.is_available() else 'cpu'
     calib_factor = 0.00089
     frame_duration = 15.001
 
     n_iters, n_subsets = 10, 8
 
     # Open DICOM
-    path_CT = input_path / 'CT'
-    files_CT = [os.path.join(path_CT, file) for file in os.listdir(path_CT)]
-    file_NM = input_path / 'projection_data.dcm'
-    proj = dicom.get_projections(file_NM, index_peak=index_peak)
-    scatter = dicom.get_energy_window_scatter_estimate(file_NM, index_peak=index_peak, index_lower=index_lower, index_upper=index_upper)
+    if input_path.endswith('IEC_Exp') : 
+        path_CT = input_path  + '/CT'
+        files_CT = [os.path.join(path_CT, file) for file in os.listdir(path_CT)]
+        file_NM = input_path  + '/projection_data.dcm'
+        proj = dicom.get_projections(file_NM, index_peak=index_peak)
+        scatter = dicom.get_energy_window_scatter_estimate(file_NM, index_peak=index_peak, index_lower=index_lower, index_upper=index_upper)
 
-    #Define metadata and transforms
-    object_meta, proj_meta = dicom.get_metadata(file_NM, index_peak=index_peak)
-    att_transform = SPECTAttenuationTransform(filepath=files_CT)
-    att_transform.configure(object_meta, proj_meta)
+        #Define metadata and transforms
+        object_meta, proj_meta = dicom.get_metadata(file_NM, index_peak=index_peak)
+        att_transform = SPECTAttenuationTransform(filepath=files_CT)
+        att_transform.configure(object_meta, proj_meta)
+        print(att_transform)
 
-    psf_meta = dicom.get_psfmeta_from_scanner_params('SY-ME', energy_keV=208, intrinsic_resolution=0.38)
-    psf_meta.sigma_fit_params = [np.float64(0.035363042582603), np.float64(0.11684338873367237), np.float64(0)] # This is the parameter use in generation, 
-                                                                                                                # based on experimental mesurement on the 
-                                                                                                                # spect system used for the experimental 
-                                                                                                                # IEC aquisition.
-    psf_transform = SPECTPSFTransform(psf_meta)
+        psf_meta = dicom.get_psfmeta_from_scanner_params('SY-ME', energy_keV=208, intrinsic_resolution=0.38)
+        psf_meta.sigma_fit_params = [np.float64(0.035363042582603), np.float64(0.11684338873367237), np.float64(0)] # This is the parameter use in generation, 
+                                                                                                                    # based on experimental mesurement on the 
+                                                                                                                    # spect system used for the experimental 
+                                                                                                                    # IEC aquisition.
+        psf_transform = SPECTPSFTransform(psf_meta)
 
-    # System matrix
-    system_matrix = SPECTSystemMatrix(
-        obj2obj_transforms = [att_transform, psf_transform],    # Just remove transform if you don't want to reconstruct with att/psf modeling
-        proj2proj_transforms = [],                                      # use system_matrix.forward/system_matrix.backward to do Ax/A^Ty
-        object_meta = object_meta,
-        proj_meta = proj_meta)
+        # System matrix
+        system_matrix = SPECTSystemMatrix(
+            obj2obj_transforms = [att_transform, psf_transform],    # Just remove transform if you don't want to reconstruct with att/psf modeling
+            proj2proj_transforms = [],                                      # use system_matrix.forward/system_matrix.backward to do Ax/A^Ty
+            object_meta = object_meta,
+            proj_meta = proj_meta)
+        return (system_matrix, proj)
             
-    return system_matrix, proj
+            
+    else :
+        att_path = input_path + "/attmap.nii.gz"
+        proj_path = input_path + "/projection.nii.gz"
+        att_img = nib.load(str(att_path)).get_fdata()
+        proj_img = nib.load(str(proj_path)).get_fdata()
+        proj_tensor = torch.tensor(proj_img, device = device, dtype = torch.float32)
+        proj_tensor = torch.transpose(proj_tensor, dim0 = 1, dim1 = 2)
+        proj_tensor = torch.transpose(proj_tensor, dim0 = 0, dim1 = 1) # Maybe there is a wrong transpose depending on the x,y input of the projection I think it is (x,y,theta)
+ 
+        input_path2 = input_path.split('VP')[0]+ 'IEC_Exp'
+        path_CT = input_path2  + '/CT'
+        files_CT = [os.path.join(path_CT, file) for file in os.listdir(path_CT)]
+        file_NM = input_path2  + '/projection_data.dcm'
+        proj = dicom.get_projections(file_NM, index_peak=index_peak)
+        scatter = dicom.get_energy_window_scatter_estimate(file_NM, index_peak=index_peak, index_lower=index_lower, index_upper=index_upper)
+
+        #Define metadata and transforms
+        object_meta, proj_meta = dicom.get_metadata(file_NM, index_peak=index_peak)
+        att_transform = SPECTAttenuationTransform(filepath=files_CT)
+        att_transform.configure(object_meta, proj_meta)
+
+        psf_meta = dicom.get_psfmeta_from_scanner_params('SY-ME', energy_keV=208, intrinsic_resolution=0.38)
+        psf_meta.sigma_fit_params = [np.float64(0.035363042582603), np.float64(0.11684338873367237), np.float64(0)] # This is the parameter use in generation, 
+                                                                                                                    # based on experimental mesurement on the 
+                                                                                                                    # spect system used for the experimental 
+                                                                                                                    # IEC aquisition.
+        psf_transform = SPECTPSFTransform(psf_meta)
+
+        # System matrix
+        system_matrix = SPECTSystemMatrix(
+            obj2obj_transforms = [att_transform, psf_transform],    # Just remove transform if you don't want to reconstruct with att/psf modeling
+            proj2proj_transforms = [],                                      # use system_matrix.forward/system_matrix.backward to do Ax/A^Ty
+            object_meta = object_meta,
+            proj_meta = proj_meta)
+        return (system_matrix, proj)
 
 class Projection_CNN(torch.autograd.Function):
     r"""Redefine the projection operation for use in a CNN. It enables the autograd functionality for the projection operation."""
@@ -280,6 +320,11 @@ class Reconstruction():
                 # sino = self.fbpnet(self.proj)
                 filtred_bp = self.recon_img(self.proj)
                 recon = filtred_bp * torch.pi / self.system_matrix.proj_meta.shape[0]
+                if MASK_DIR is not None :
+                    mask_np = nib.load(str(MASK_DIR)).get_fdata()
+                    mask_tensor = torch.tensor(mask_np, device = self.device, dtype = mask_np.dtype)
+                    recon = recon * mask_tensor
+
 
                 out = name + ".nii.gz"
 
@@ -302,15 +347,28 @@ def main():
     train_parser.add_argument("--epochs", type = int, required = True, help = "Number of epochs")
     train_parser.add_argument("--sigma_scale", type = int, required= True, help = "Proportion of Gaussian noise of the sinogramm to add to the Net")
     train_parser.add_argument("--name", type = str, required = True, help = "Output file name")
-    train_parser.add_argument("--env", type=str, choices=["local","jz"], default="local")
+    train_parser.add_argument("--env", type=str, choices=["local","jz"], default="local", required=True, help="What environment whould you like to train on ? -'local' or 'jz'")
+    train_parser.add_argument("data", type=str, choices = ["IEC_Exp", "VP_0", "VP_1", "VP_2", "VP_3"], required=True, help= "On which Patient whould you like to train on ?")
+    train_parser.add_argument("mask", type=str, choices= [None, "mask_colon", "mask_duodenum", "mask_gallbladder", "mask_kidney_left",
+                                                           "mask_kidney_right", "mask_lession_0", "mask_lession_1", "mask_lession_2", 
+                                                           "mask_lession_3", "mask_lession_4", "mask_lession_5", "mask_lession_6" ,
+                                                           "mask_lession_7", "mask_lession_8", "mask_lession_9", "mask_liver", "mask_pancreas", 
+                                                           "mask_small_bowel", "mask_spleen", "mask_stomach", "mask_urinary_bladder"], required=True, 
+                                                           help="Which mask whould you apply on the VP, if you don't want any mask wright nothing")
     args = parser.parse_args()
-    global DATA_DIR, MODELS_DIR, METRIC_LABEL_DIR, METRIC_SOURCE_DIR
+    global DATA_DIR, MODELS_DIR, METRIC_LABEL_DIR, METRIC_SOURCE_DIR, MASK_DIR
     with open("path.json") as f :
-        cfg = json.load(f)[args.env]
+        cfg = json.load(f)[args.env][args.data]
     DATA_DIR = cfg["data_dir"]
     MODELS_DIR = cfg["models_dir"]
     METRIC_LABEL_DIR = cfg["metric_label"]
     METRIC_SOURCE_DIR = cfg["metric_source"]
+    if args.data == "IEC_Exp" : 
+        MASK_DIR = None
+    elif args.mask == None :
+        MASK_DIR = None
+    else : 
+        MASK_DIR = cfg[str(args.mask)]
 
     app = Reconstruction()
     directory = Path(cfg["output_main"])

@@ -312,7 +312,7 @@ class DeepInvSureWrapper(torch.nn.Module):
         self.loss_fn = SureGaussianLoss(sigma = sigma)
 
     def forward(self, y, rec, model):
-        r"""Forward pass for the SureLoss wrapper.
+        r"""Forward pass for the SureLoss wrapper.i
         Returns the computed loss.
         
         :param torch.Tensor y: input sinogram.
