@@ -236,7 +236,7 @@ class Reconstruction():
         self.cnn2 = RUNet()
         self.recon_img = Sino_Net(self.proj, self.sigma_scale, self.system_matrix).to(self.device)
 
-        name = 'file_name'
+        name = str(file_name)
         cnn_file = name + ".pth"
         loss_file = "loss_" + cnn_file
         nrmse_file = "nrmse_" + cnn_file
@@ -333,7 +333,7 @@ class Reconstruction():
                     for mask in L_mask : 
                         mask_np = nib.load(str(DATA_DIR + "/segmentation/" + mask + ".nii.gz")).get_fdata()
                         mask_tensor = torch.tensor(mask_np, device = self.device, dtype = torch.float32)
-                        recon_mask = recon * mask_tensor
+                        recon_mask = recon[mask_tensor == 1]
                         save_image(Path("apply_img")/(name + "_" + mask + ".nii.gz"), recon_mask)
 
 
