@@ -323,10 +323,18 @@ class Reconstruction():
                 # sino = self.fbpnet(self.proj)
                 filtred_bp = self.recon_img(self.proj)
                 recon = filtred_bp * torch.pi / self.system_matrix.proj_meta.shape[0]
+                #Save the recon image with all the mask if we are in the VP case
                 if MASK_DIR is not None :
-                    mask_np = nib.load(str(MASK_DIR)).get_fdata()
-                    mask_tensor = torch.tensor(mask_np, device = self.device, dtype = torch.float32)
-                    recon = recon * mask_tensor
+                    L_mask = ["mask_colon", "mask_duodenum", "mask_gallbladder", "mask_kidney_left",
+                              "mask_kidney_right", "mask_lession_0", "mask_lession_1", "mask_lession_2",
+                                "mask_lession_3", "mask_lession_4", "mask_lession_5", "mask_lession_6",
+                                "mask_lession_7", "mask_lession_8", "mask_lession_9", "mask_liver", "mask_pancreas",
+                                  "mask_small_bowel","mask_spleen", "mask_stomach", "mask_urinary_bladder"]
+                    for mask in L_mask : 
+                        mask_np = nib.load(str(DATA_DIR + "/reconstruction/" + mask + ".nii.gz")).get_fdata()
+                        mask_tensor = torch.tensor(mask_np, device = self.device, dtype = torch.float32)
+                        recon_mask = recon * mask_tensor
+                        save_image(Path("apply_img")/(name + "_" + mask + ".nii.gz"), recon_mask)
 
 
                 out = name + ".nii.gz"
@@ -352,12 +360,12 @@ def main():
     train_parser.add_argument("--name", type = str, required = True, help = "Output file name")
     train_parser.add_argument("--env", type=str, choices=["local","jz"], default="local", required=True, help="What environment whould you like to train on ? -'local' or 'jz'")
     train_parser.add_argument("--data", type=str, choices = ["IEC_Exp", "VP_0", "VP_1", "VP_2", "VP_3"], required=True, help= "On which Patient whould you like to train on ?")
-    train_parser.add_argument("--mask", type=str, choices= [None, "mask_colon", "mask_duodenum", "mask_gallbladder", "mask_kidney_left",
-                                                           "mask_kidney_right", "mask_lession_0", "mask_lession_1", "mask_lession_2", 
-                                                           "mask_lession_3", "mask_lession_4", "mask_lession_5", "mask_lession_6" ,
-                                                           "mask_lession_7", "mask_lession_8", "mask_lession_9", "mask_liver", "mask_pancreas", 
-                                                           "mask_small_bowel", "mask_spleen", "mask_stomach", "mask_urinary_bladder"], required=True, 
-                                                           help="Which mask whould you apply on the VP, if you don't want any mask wright nothing")
+    #train_parser.add_argument("--mask", type=str, choices= [None, "mask_colon", "mask_duodenum", "mask_gallbladder", "mask_kidney_left",
+    #                                                       "mask_kidney_right", "mask_lession_0", "mask_lession_1", "mask_lession_2", 
+    #                                                      "mask_lession_3", "mask_lession_4", "mask_lession_5", "mask_lession_6" ,
+    #                                                           "mask_lession_7", "mask_lession_8", "mask_lession_9", "mask_liver", "mask_pancreas", 
+    #                                                           "mask_small_bowel", "mask_spleen", "mask_stomach", "mask_urinary_bladder"], required=True, 
+    #                                                           help="Which mask whould you apply on the VP, if you don't want any mask wright nothing")
     args = parser.parse_args()
     global DATA_DIR, MODELS_DIR, METRIC_LABEL_DIR, METRIC_SOURCE_DIR, MASK_DIR
     with open("path.json") as f :
@@ -371,7 +379,7 @@ def main():
     elif args.mask == None :
         MASK_DIR = None
     else : 
-        MASK_DIR = cfg[str(args.mask)]
+        MASK_DIR = True #cfg[str(args.mask)]
 
     app = Reconstruction()
     directory = Path(cfg["output_main"])
