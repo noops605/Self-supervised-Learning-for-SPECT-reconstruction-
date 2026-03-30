@@ -325,7 +325,7 @@ class Reconstruction():
                 recon = filtred_bp * torch.pi / self.system_matrix.proj_meta.shape[0]
                 if MASK_DIR is not None :
                     mask_np = nib.load(str(MASK_DIR)).get_fdata()
-                    mask_tensor = torch.tensor(mask_np, device = self.device, dtype = mask_np.dtype)
+                    mask_tensor = torch.tensor(mask_np, device = self.device, dtype = torch.float32)
                     recon = recon * mask_tensor
 
 
