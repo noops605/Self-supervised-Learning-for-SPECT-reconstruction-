@@ -376,8 +376,8 @@ def main():
     METRIC_SOURCE_DIR = cfg["metric_source"]
     if args.data == "IEC_Exp" : 
         MASK_DIR = None
-    elif args.mask == None :
-        MASK_DIR = None
+    #elif args.mask == None :
+        #MASK_DIR = None
     else : 
         MASK_DIR = True #cfg[str(args.mask)]
 
