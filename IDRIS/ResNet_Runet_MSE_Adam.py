@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from deepinv.physics import Physics
 from pytomography.projectors.SPECT import SPECTSystemMatrix
 from pytomography.transforms.SPECT import SPECTAttenuationTransform, SPECTPSFTransform
+from pytomography.metadata.SPECT import SPECTObjectMeta, SPECTProjMeta
 from pytomography.io.SPECT import dicom
 from pytomography.metadata.SPECT import spect_metadata
 from Metrics_IEC import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
@@ -97,28 +98,28 @@ def init(input_path):
             
             
     else :
-        att_path = input_path + "/attmap.nii.gz"
-        proj_path = input_path + "/projection.nii.gz"
-        att_img = nib.load(str(att_path)).get_fdata()
-        proj_img = nib.load(str(proj_path)).get_fdata()
-        proj_tensor = torch.tensor(proj_img, device = device, dtype = torch.float32)
-        proj_tensor = torch.transpose(proj_tensor, dim0 = 1, dim1 = 2)
-        proj_tensor = torch.transpose(proj_tensor, dim0 = 0, dim1 = 1) # Maybe there is a wrong transpose depending on the x,y input of the projection I think it is (x,y,theta)
- 
-        input_path2 = input_path.split('VP')[0]+ 'IEC_Exp'
-        path_CT = input_path2  + '/CT'
-        files_CT = [os.path.join(path_CT, file) for file in os.listdir(path_CT)]
-        file_NM = input_path2  + '/projection_data.dcm'
-        proj = dicom.get_projections(file_NM, index_peak=index_peak)
-        scatter = dicom.get_energy_window_scatter_estimate(file_NM, index_peak=index_peak, index_lower=index_lower, index_upper=index_upper)
+        im_spacing = (0.47951998710631993, 0.47951998710631993, 0.47951998710631993)
+        im_size = (128, 128, 128)
+        proj_spacing = (0.47951998710631993, 0.47951998710631993)
+        proj_size = (128, 128)
+        n_angles = 120
+        radii = 28
+
+        n_iters, n_subsets = 10, 8
+
+        device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        input_path = Path(input_path)
+
+        attmap = open_image(input_path/"attmap.nii.gz").to(device)
+        proj = open_image(input_path/"projection.nii.gz").to(device)
 
         #Define metadata and transforms
-        object_meta, proj_meta = dicom.get_metadata(file_NM, index_peak=index_peak)
-        att_transform = SPECTAttenuationTransform(filepath=files_CT)
-        att_transform.configure(object_meta, proj_meta)
+        object_meta = SPECTObjectMeta(dr = im_spacing, shape=im_size)
+        proj_meta = SPECTProjMeta(projection_shape= proj_size, dr= proj_spacing, angles= np.linspace(0, 360, n_angles, endpoint=False).tolist(), radii=[radii] * n_angles)
 
+        attenuation_transform = SPECTAttenuationTransform(attmap)
         psf_meta = dicom.get_psfmeta_from_scanner_params('SY-ME', energy_keV=208, intrinsic_resolution=0.38)
-        psf_meta.sigma_fit_params = [np.float64(0.035363042582603), np.float64(0.11684338873367237), np.float64(0)] # This is the parameter use in generation, 
+        psf_meta.sigma_fit_params = [np.float64(0.03235363042582603), np.float64(0.11684338873367237), np.float64(0)] # This is the parameter use in generation, 
                                                                                                                     # based on experimental mesurement on the 
                                                                                                                     # spect system used for the experimental 
                                                                                                                     # IEC aquisition.
@@ -126,7 +127,7 @@ def init(input_path):
 
         # System matrix
         system_matrix = SPECTSystemMatrix(
-            obj2obj_transforms = [att_transform, psf_transform],    # Just remove transform if you don't want to reconstruct with att/psf modeling
+            obj2obj_transforms = [attenuation_transform, psf_transform],    # Just remove transform if you doesn't want to reconstruct with att/psf modeling
             proj2proj_transforms = [],                                      # use system_matrix.forward/system_matrix.backward to do Ax/A^Ty
             object_meta = object_meta,
             proj_meta = proj_meta)
