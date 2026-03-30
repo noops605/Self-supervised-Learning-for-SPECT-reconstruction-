@@ -358,7 +358,7 @@ def main():
     train_parser.add_argument("--sigma_scale", type = int, required= True, help = "Proportion of Gaussian noise of the sinogramm to add to the Net")
     train_parser.add_argument("--name", type = str, required = True, help = "Output file name")
     train_parser.add_argument("--env", type=str, choices=["local","jz"], default="local", required=True, help="What environment whould you like to train on ? -'local' or 'jz'")
-    train_parser.add_argument("--data", type=str, choices = ["IEC_Exp", "VP_0", "VP_1", "VP_2", "VP_3"], required=True, help= "On which Patient whould you like to train on ?")
+    train_parser.add_argument("--data", type=str, choices = ["IEC_EXP", "VP_0", "VP_1", "VP_2", "VP_3"], required=True, help= "On which Patient whould you like to train on ?")
     #train_parser.add_argument("--mask", type=str, choices= [None, "mask_colon", "mask_duodenum", "mask_gallbladder", "mask_kidney_left",
     #                                                       "mask_kidney_right", "mask_lession_0", "mask_lession_1", "mask_lession_2", 
     #                                                      "mask_lession_3", "mask_lession_4", "mask_lession_5", "mask_lession_6" ,
