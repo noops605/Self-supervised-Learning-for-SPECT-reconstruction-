@@ -274,14 +274,13 @@ class Reconstruction():
         self.recon_img.train()
         optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
         data = [self.proj]
-        loss_fn = SurePGLoss(sigma = 0.0, gain = 0.5, tau1 = 1e-3, tau2 = 1e-2, second_derivative = True, unsure = True)
-        physic = SPECTphysics(self.system_matrix, device=self.device)
+        loss_fn = torch.nn.MSELoss()
 
         for proj in data:
             for ep in range(epochs):
                 rec_fp = Projection_CNN.apply(self.system_matrix, self.recon_img(proj), "forward")
 
-                loss = loss_fn(y=proj, x_net=rec_fp, physics= physic, model = self.recon_img)
+                loss = loss_fn(rec_fp, proj)
                 
                 self.LOSS[name].append(loss.item())
 
