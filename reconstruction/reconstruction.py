@@ -57,7 +57,7 @@ system_matrix = SPECTSystemMatrix(
     proj_meta = proj_meta)
 
 # Reconstruction
-mask_np = nib.load(str("/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0/segmentation/mask_liver.nii.gz")).get_fdata()
+mask_np = nib.load(str("/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0/segmentation/mask_gallbladder.nii.gz")).get_fdata()
 mask_tensor = torch.tensor(mask_np, device = device, dtype = torch.float32)
 likelihood = PoissonLogLikelihood(system_matrix, projections=proj)
 reconstruction_algorithm = OSEM(likelihood)                                                 # You can replace this par any pytomography or homemade algorithm 
