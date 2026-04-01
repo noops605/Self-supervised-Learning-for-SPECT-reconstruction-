@@ -30,8 +30,8 @@ frame_duration = 15.001
 n_iters, n_subsets = 10, 8
 
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-input_path = Path("nuclivision_dataset/IEC Exp")
-output_path = Path("nuclivision_dataset/IEC Exp")
+input_path = Path("/lustre/fsn1/projects/rech/hbu/upf11fz/IEC_Exp")
+output_path = Path("/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main")
 
 # Open DICOM
 path_CT = input_path / 'CT'
@@ -66,4 +66,4 @@ reconstructed_object = reconstruction_algorithm(n_iters= n_iters, n_subsets=n_su
 reconstructed_object_calibrated = reconstructed_object / (calib_factor * frame_duration)
 
 # Note that here I juste save an image without taking in account the spacing, origin etc
-save_image(output_path/'test_rec.nii.gz', reconstructed_object_calibrated)
+save_image(output_path/'OSEM_IEC.nii.gz', reconstructed_object_calibrated)
