@@ -321,21 +321,22 @@ class ResNet(nn.Module):
     r"""Residual network architecture with 9 residual blocks, each containing two 3D convolutions with kernel size 3, padding 1, and ReLU activation.
     The number of channels is kept constant at 32 for all the convolutional layers.
     """
-    def __init__(self):
+    def __init__(self, input_canals = 1, batch_size = 1):
         super(ResNet, self).__init__()
-
+        self.input_canals = input_canals
+        self.batch_size = batch_size
         self.relu = nn.ReLU()
 
-        self.conv_1 = nn.Conv3d(1, 32, kernel_size = (3, 3, 3), padding = (1, 1, 1))
-        self.res_1 = Residual_block(32)
-        self.res_2 = Residual_block(32)
-        self.res_3 = Residual_block(32)
-        self.res_4 = Residual_block(32)
-        self.res_5 = Residual_block(32)
-        self.res_6 = Residual_block(32)
-        self.res_7 = Residual_block(32)
-        self.res_8 = Residual_block(32)
-        self.res_9 = Residual_block(32)
+        self.conv_1 = nn.Conv3d(self.input_canals, 32, kernel_size = (3, 3, 3), padding = (1, 1, 1))
+        self.res_1 = Residual_block_133(32)
+        self.res_2 = Residual_block_133(32)
+        self.res_3 = Residual_block_133(32)
+        self.res_4 = Residual_block_133(32)
+        self.res_5 = Residual_block_133(32)
+        self.res_6 = Residual_block_133(32)
+        self.res_7 = Residual_block_133(32)
+        self.res_8 = Residual_block_133(32)
+        self.res_9 = Residual_block_133(32)
         self.conv_10 = nn.Conv3d(32, 1, kernel_size = (3, 3, 3), padding = (1, 1, 1))
 
     def forward(self, x):
@@ -344,7 +345,13 @@ class ResNet(nn.Module):
 
         :param torch.Tensor x: Input tensor to be processed by the ResNet.
         """
-        x = self.conv_1(x.unsqueeze(0).unsqueeze(0))
+        if self.input_canals == 1 and self.batch_size == 1 : 
+            x = self.conv_1(x.unsqueeze(0).unsqueeze(0))
+        elif self.batch_size == 1 : 
+            x = self.conv_1(x.unsqueeze(0))
+        else :
+            x = self.conv_1(x)
+        
         x = self.res_1(x)
         x = self.res_2(x)
         x = self.res_3(x)
@@ -356,8 +363,10 @@ class ResNet(nn.Module):
         x = self.res_9(x)
         x = self.conv_10(x)
 
-        output = x.squeeze(0).squeeze(0)
-
+        if self.batch_size == 1 : 
+            output = x.squeeze(0).squeeze(0)
+        else: 
+            output = x.squeeze(1)
         return output
 
 class ResNet_133(nn.Module):
