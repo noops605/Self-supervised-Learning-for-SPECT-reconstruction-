@@ -334,7 +334,7 @@ class Reconstruction():
                         mask_tensor = torch.tensor(mask_np, device = self.device, dtype = torch.float32)
                         recon_mask = recon[mask_tensor == 1]
                         save_image(Path("apply_img")/(name + "_" + mask + ".nii.gz"), recon_mask)
-
+                    return 
 
                 out = name + ".nii.gz"
 
