@@ -27,8 +27,8 @@ frame_duration = 15.001
 n_iters, n_subsets = 10, 8
 
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-input_path = Path("nuclivision_dataset/IEC Exp")
-output_path = Path("nuclivision_dataset/IEC Exp")
+input_path = Path("/lustre/fsn1/projects/rech/hbu/upf11fz/IEC_Exp")
+output_path = Path("/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main")
 
 # Open DICOM
 path_CT = input_path / 'CT'
