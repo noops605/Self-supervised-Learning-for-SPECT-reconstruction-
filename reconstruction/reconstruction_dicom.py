@@ -60,10 +60,11 @@ system_matrix = SPECTSystemMatrix(
     proj_meta = proj_meta)
 
 # Reconstruction 
+proj = torch.abs(proj)
 likelihood = PoissonLogLikelihood(system_matrix, projections=proj, additive_term=scatter)
 reconstruction_algorithm = OSEM(likelihood)                                                 # You can replace this par any pytomography or homemade algorithm 
 reconstructed_object = reconstruction_algorithm(n_iters= n_iters, n_subsets=n_subsets)      # using system_matrix.forward/system_matrix.backward    
 reconstructed_object_calibrated = reconstructed_object / (calib_factor * frame_duration)
 
 # Note that here I juste save an image without taking in account the spacing, origin etc
-save_image(output_path/'OSEM_IEC.nii.gz', reconstructed_object_calibrated)
+save_image(output_path/'Filtred_OSEM_IEC.nii.gz', reconstructed_object_calibrated)
