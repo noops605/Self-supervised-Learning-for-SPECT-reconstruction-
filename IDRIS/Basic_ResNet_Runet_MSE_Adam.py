@@ -235,7 +235,6 @@ class Reconstruction():
         self.cnn1 = ResNet()
         self.cnn2 = RUNet()
         self.recon_img = Sino_Net(self.proj, self.sigma_scale, self.system_matrix).to(self.device)
-
         name = str(file_name)
         cnn_file = name + ".pth"
         loss_file = "loss_" + cnn_file
@@ -248,6 +247,9 @@ class Reconstruction():
 
         for file in directory.iterdir():
             if file.name == cnn_file:
+                print("Loading:", directory / cnn_file)
+                state = torch.load(directory / cnn_file, weights_only=False)
+                print("Checkpoint keys:", list(state.keys())[:5])
                 self.recon_img.load_state_dict(torch.load(directory / cnn_file, weights_only = False))
 
                 loss = torch.load(directory / loss_file, weights_only = False)
