@@ -133,6 +133,24 @@ def init(input_path):
             proj_meta = proj_meta)
         return (system_matrix, proj)
 
+def RampFilter(w):
+    return torch.abs(w)
+
+def Filtrage(projections, filtre, device):
+    freq_fft = torch.fft.fftfreq(projections.shape[-2]).reshape((-1,1)).to(device)
+    filter_total = filtre(freq_fft)
+    proj_fft = torch.fft.fft(projections, axis=-2)
+    proj_fft = proj_fft* filter_total
+    proj_filtered = torch.fft.ifft(proj_fft, axis=-2).real
+    return proj_filtered
+
+def FBP(projections, filtre, system_matrix, device):
+    filtred_proj = Filtrage(projections, filtre, device)
+    bp = system_matrix.backward(filtred_proj)
+    return bp * torch.pi / system_matrix.proj_meta.shape[0]
+
+
+
 class Projection_CNN(torch.autograd.Function):
     r"""Redefine the projection operation for use in a CNN. It enables the autograd functionality for the projection operation."""
     @staticmethod
@@ -186,14 +204,16 @@ class Sino_Net3D(nn.Module):
     def forward(self, sino : torch.tensor, physics=None):
         r"""Denoise the sinogramm by appliying the cnn then de ramp filter"""
 
-        ascomb_sino = self.sigma_scale*2*torch.sqrt(sino + 3/8) #apply the ascomb transform to produce a Gaussian noise coupled with the poisson noise original sinogramm, both are then added to the input
-        cnn_input = torch.stack([sino, ascomb_sino], dim=0)
+        device = 'cuda' if torch.cuda.is_available() else 'cpu'
+
+        filtred_sino = Filtrage(sino, RampFilter, device)
+
+        ascomb_sino = self.sigma_scale*2*torch.sqrt(filtred_sino + 3/8) #apply the ascomb transform to produce a Gaussian noise coupled with the poisson noise original sinogramm, both are then added to the input
+        cnn_input = torch.stack([filtred_sino, ascomb_sino], dim=0)
 
         cnn_sino = self.cnn(cnn_input)
 
-        filtred_sino = torch.abs(cnn_sino)
-
-        bp = Projection_CNN.apply(self.physic, filtred_sino, "backward")
+        bp = Projection_CNN.apply(self.physic, cnn_sino, "backward")
 
         bp_norm = bp / (self.sens_image + 1e-6)
         bp_norm = (bp_norm - torch.mean(bp_norm))/(torch.var(bp_norm) + 1e-6)
