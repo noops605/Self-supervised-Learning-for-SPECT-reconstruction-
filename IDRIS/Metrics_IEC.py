@@ -99,6 +99,7 @@ def CRC(recon, sphere_label, labels, src):
     :param torch.Tensor labels: labels of the image.
     :param torch.Tensor src: source image.
     """
+    recon = rescale(recon, labels, src)
     bg = recon[labels == 1]
     sp = recon[labels == sphere_label]
 

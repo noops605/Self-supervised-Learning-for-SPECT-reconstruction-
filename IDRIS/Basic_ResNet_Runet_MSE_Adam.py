@@ -25,7 +25,7 @@ from pytomography.metadata.SPECT import spect_metadata
 from Metrics_IEC import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
 from self_augmentation import Augmentation
 from matplotlib.widgets import Slider
-from NET import ResNet_133
+from NET import ResNet, ResNet_133
 from NET import RUNet
 from sure4SPECT import SurePGLoss
 from SPECTphysic import SPECTphysics
@@ -174,7 +174,7 @@ class Sino_Net(nn.Module):
     r"""Define the CNN Net and a ramp filter in order to denoise the Poisson noise directly from the Sinogramm"""
     def __init__(self, sino, sigma_scale,physic):
         super(Sino_Net, self).__init__()
-        self.cnn = ResNet_133(input_canals=2)
+        self.cnn = ResNet(input_canals=2)
         self.cnn2 = RUNet()
         self.relu = nn.ReLU()
         self.sino = sino
@@ -232,7 +232,7 @@ class Reconstruction():
 
         loss_name = 'MSE'
         self.sigma_scale = sigma_scale
-        self.cnn1 = ResNet_133()
+        self.cnn1 = ResNet()
         self.cnn2 = RUNet()
         self.recon_img = Sino_Net(self.proj, self.sigma_scale, self.system_matrix).to(self.device)
 
@@ -333,7 +333,7 @@ class Reconstruction():
                     for mask in L_mask : 
                         mask_np = nib.load(str(DATA_DIR + "/segmentation/" + mask + ".nii.gz")).get_fdata()
                         mask_tensor = torch.tensor(mask_np, device = self.device, dtype = torch.float32)
-                        recon_mask = recon[mask_tensor == 1]
+                        recon_mask = recon * (mask_tensor == 1)
                         save_image(Path("apply_img")/(name + "_" + mask + ".nii.gz"), recon_mask)
                     return 
 

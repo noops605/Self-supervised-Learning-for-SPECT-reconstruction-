@@ -333,7 +333,7 @@ class Reconstruction():
                     for mask in L_mask : 
                         mask_np = nib.load(str(DATA_DIR + "/segmentation/" + mask + ".nii.gz")).get_fdata()
                         mask_tensor = torch.tensor(mask_np, device = self.device, dtype = torch.float32)
-                        recon_mask = recon[mask_tensor == 1]
+                        recon_mask = recon * (mask_tensor == 1)
                         save_image(Path("apply_img")/(name + "_" + mask + ".nii.gz"), recon_mask)
                     return 
 
