@@ -247,6 +247,7 @@ class Reconstruction():
 
         for file in directory.iterdir():
             if file.name == cnn_file:
+                print("cnn_file = ", cnn_file)
                 self.recon_img.load_state_dict(torch.load(directory / cnn_file, weights_only = False))
 
                 loss = torch.load(directory / loss_file, weights_only = False)
