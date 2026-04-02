@@ -170,10 +170,10 @@ class Projection_CNN(torch.autograd.Function):
 
         return None, grad_input, None
     
-class Sino_Net(nn.Module):
+class Sino_Net3D(nn.Module):
     r"""Define the CNN Net and a ramp filter in order to denoise the Poisson noise directly from the Sinogramm"""
     def __init__(self, sino, sigma_scale,physic):
-        super(Sino_Net, self).__init__()
+        super(Sino_Net3D, self).__init__()
         self.cnn = ResNet(input_canals=2)
         self.cnn2 = RUNet()
         self.relu = nn.ReLU()
@@ -234,7 +234,7 @@ class Reconstruction():
         self.sigma_scale = sigma_scale
         self.cnn1 = ResNet()
         self.cnn2 = RUNet()
-        self.recon_img = Sino_Net(self.proj, self.sigma_scale, self.system_matrix).to(self.device)
+        self.recon_img = Sino_Net3D(self.proj, self.sigma_scale, self.system_matrix).to(self.device)
         name = str(file_name)
         cnn_file = name + ".pth"
         loss_file = "loss_" + cnn_file
@@ -247,9 +247,6 @@ class Reconstruction():
 
         for file in directory.iterdir():
             if file.name == cnn_file:
-                print("Loading:", directory / cnn_file)
-                state = torch.load(directory / cnn_file, weights_only=False)
-                print("Checkpoint keys:", list(state.keys())[:5])
                 self.recon_img.load_state_dict(torch.load(directory / cnn_file, weights_only = False))
 
                 loss = torch.load(directory / loss_file, weights_only = False)
