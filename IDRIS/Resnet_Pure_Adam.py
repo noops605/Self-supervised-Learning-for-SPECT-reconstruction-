@@ -75,7 +75,6 @@ def init(input_path):
 
     #Define metadata and transforms
     object_meta, proj_meta = dicom.get_metadata(file_NM, index_peak=index_peak)
-    print(object_meta,proj_meta)
     att_transform = SPECTAttenuationTransform(filepath=files_CT)
     att_transform.configure(object_meta, proj_meta)
 
