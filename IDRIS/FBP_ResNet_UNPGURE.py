@@ -296,12 +296,12 @@ class Reconstruction():
         self.recon_img.train()
         optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
         data = [self.proj]
-        physic = SPECTphysics(self.system_matrix)
+        physic = SPECTphysics(device=self.device, system_matrix=self.system_matrix)
         loss_fn = SurePGLoss(sigma=0.0, gain=40.0, second_derivative=True, unsure=True)
 
         for proj in data:
             for ep in range(epochs):
-                sino_net = self.recon_img(proj).to(self.device)
+                sino_net = self.recon_img(proj)
 
                 loss = loss_fn(y=proj, x_net=sino_net, physics = physic, model = self.recon_img)
                 
