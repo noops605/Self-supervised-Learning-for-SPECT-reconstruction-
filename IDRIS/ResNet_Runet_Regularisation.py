@@ -15,7 +15,7 @@ from deepinv.loss.loss import Loss
 
 from typing import TYPE_CHECKING, Callable
 
-from IDRIS.identity_physics import IdentityPhysics
+from identity_physics import IdentityPhysics
 
 if TYPE_CHECKING:
     from deepinv.physics import Physics
