@@ -480,3 +480,167 @@ class SurePGLoss(Loss):
 
         loss_sure = loss_mc + loss_div1 + loss_div2 + offset
         return loss_sure
+
+
+class SurePGLoss4Reg(Loss):
+    r"""
+    SURE loss for Poisson-Gaussian noise
+
+    The loss is designed for the following noise model:
+
+    .. math::
+
+        y = \gamma z + \epsilon
+
+    where :math:`u = A(x)`, :math:`z \sim \mathcal{P}\left(\frac{u}{\gamma}\right)`,
+    and :math:`\epsilon \sim \mathcal{N}(0, \sigma^2 I)`.
+
+    The loss is computed as
+
+    .. math::
+
+        & \frac{1}{m}\|y-A\inverse{y}\|_2^2-\frac{\gamma}{m} 1^{\top}y-\sigma^2
+        +\frac{2}{m\tau_1}(b\odot (\gamma y + \sigma^2 I))^{\top} \left(A\inverse{y+\tau b}-A\inverse{y} \right) \\\\
+        & +\frac{2\gamma \sigma^2}{m\tau_2^2}c^{\top} \left( A\inverse{y+\tau c} + A\inverse{y-\tau c} - 2A\inverse{y} \right)
+
+    where :math:`R` is the trainable network, :math:`y` is the noisy measurement vector,
+    :math:`b` is a Bernoulli random variable taking values of -1 and 1 each with a probability of 0.5,
+    :math:`\tau` is a small positive number, and :math:`\odot` is an elementwise multiplication.
+
+    If the measurement data is truly Poisson-Gaussian
+    this loss is an unbiased estimator of the mean squared loss :math:`\frac{1}{m}\|u-A\inverse{y}\|_2^2`
+    where :math:`z` is the noiseless measurement.
+
+    See :footcite:t:`le2014unbiased` for details.
+
+    .. warning::
+
+        The loss can be sensitive to the choice of :math:`\tau`, which should be proportional to the size of :math:`y`.
+        The default value of 0.01 is adapted to :math:`y` vectors with entries in :math:`[0,1]`.
+
+    .. note::
+
+        If the noise levels are unknown, the loss can be adapted to the UNSURE loss introduced by :footcite:t:`tachella2024unsure`,
+        which also learns the noise levels.
+
+    :param float sigma: Standard deviation of the Gaussian noise.
+    :param float gamma: Gain of the Poisson Noise.
+    :param float tau: Approximation constant for the Monte Carlo approximation of the divergence.
+    :param float tau2: Approximation constant for the second derivative.
+    :param bool second_derivative: If ``False``, the last term in the loss (approximating the second derivative) is removed
+        to speed up computations, at the cost of a possibly inexact loss. Default ``True``.
+    :param bool unsure: If ``True``, the loss is adapted to the UNSURE loss introduced by :footcite:t:`tachella2024unsure`
+        where :math:`\gamma` and :math:`\sigma^2` are also learned (their input value is used as initialization).
+    :param tuple[float] step_size: Step size for the gradient ascent of the noise levels if unsure is ``True``.
+    :param tuple[float] momentum: Momentum for the gradient ascent of the noise levels if unsure is ``True``.
+    :param torch.Generator rng: Optional random number generator. Default is None.
+    """
+
+    def __init__(
+        self,
+        sigma: float,
+        gain: float,
+        tau1: float = 1e-3,
+        tau2: float = 1e-2,
+        second_derivative: bool = False,
+        unsure: bool = False,
+        step_size: tuple[float, float] = (1e-4, 1e-4),
+        momentum: tuple[float, float] = (0.9, 0.9),
+        rng: torch.Generator = None,
+    ):
+        super(SurePGLoss4Reg, self).__init__()
+        self.name = "SurePG"
+        self.sigma2 = sigma**2
+        self.gain = gain
+        self.tau1 = tau1
+        self.tau2 = tau2
+        self.second_derivative = second_derivative
+        self.step_size = step_size
+        self.grad_sigma = 0.0
+        self.grad_gain = 0.0
+        self.momentum = momentum
+        self.init_flag_sigma = True
+        self.init_flag_gain = True
+        self.unsure = unsure
+        self.rng = rng
+        if unsure:
+            self.sigma2 = torch.tensor(self.sigma2, requires_grad=True)
+            self.gain = torch.tensor(self.gain, requires_grad=True)
+
+    def forward(
+        self,
+        y: torch.Tensor,
+        x_net: torch.Tensor,
+        physics: Physics,
+        model: torch.nn.Module,
+        output : int ,
+        **kwargs,
+    ) -> torch.Tensor:
+        r"""
+        Computes the SURE loss.
+
+        :param torch.Tensor y: measurements.
+        :param torch.Tensor x_net: reconstructed image :math:`\inverse{y}`.
+        :param deepinv.physics.Physics physics: Forward operator associated with the measurements
+        :param torch.nn.Module f: Reconstruction network
+        :param int output: Index of the output to use for the loss (in case the model has multiple outputs).
+        :return: torch.Tensor loss of size (batch_size,)
+        """
+
+        b1 = torch.empty_like(y).uniform_(generator=self.rng)
+        b1 = b1 > 0.5
+        b1 = (2 * b1 - 1) * 1.0  # binary [-1, 1]
+
+        p = 0.7236  # .5 + .5*np.sqrt(1/5.)
+
+        b2 = torch.ones_like(b1) * np.sqrt(p / (1 - p))
+        b2[torch.empty_like(y).uniform_(generator=self.rng) < p] = -np.sqrt((1 - p) / p)
+
+        meas1 = physics.forward(x_net)
+        meas2 = physics.forward(model(y + self.tau1 * b1, physics)[output])
+
+        loss_mc = (meas1 - y).pow(2).mean()
+
+        loss_div1 = (
+            2
+            / self.tau1
+            * ((b1 * (self.gain * y + self.sigma2)) * (meas2 - meas1))
+            .mean()
+        )
+
+        offset = -self.gain * y.mean() - self.sigma2
+
+        if self.unsure:  # update the estimate of the noise levels
+            div = loss_div1.mean()
+            self.sigma2, self.grad_sigma, self.init_flag_sigma = unsure_gradient_step(
+                div,
+                self.sigma2,
+                self.grad_sigma,
+                self.init_flag_sigma,
+                self.step_size[0],
+                self.momentum[0],
+            )
+            self.gain, self.grad_gain, self.init_flag_gain = unsure_gradient_step(
+                div,
+                self.gain,
+                self.grad_gain,
+                self.init_flag_gain,
+                self.step_size[1],
+                self.momentum[1],
+            )
+
+        if self.second_derivative:
+            meas2p = physics.forward(model(y + self.tau2 * b2, physics)[output])
+            meas2n = physics.forward(model(y - self.tau2 * b2, physics)[output])
+            loss_div2 = (
+                -2
+                * self.sigma2
+                * self.gain
+                / (self.tau2**2)
+                * (b2 * (meas2p + meas2n - 2 * meas1)).mean()
+            )
+        else:
+            loss_div2 = torch.zeros_like(loss_div1)
+
+        loss_sure = loss_mc + loss_div1 + loss_div2 + offset
+        return loss_sure
