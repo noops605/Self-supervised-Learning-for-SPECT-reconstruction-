@@ -111,6 +111,16 @@ def up_sample(x, size):
     up = nn.functional.interpolate(x, size = size, mode = "trilinear")
     return up
 
+def up_sample_nearest(x, size):
+    r"""Interpolation for upsampling, using nearest neighbor interpolation. It is largely lower in term of computation. Used for UNet type architectures.
+    Returns the interpolation.
+
+    :param torch.Tensor x: input tensor to be upsampled.
+    :param tuple size: target size for upsampling.
+    """
+    up = nn.functional.interpolate(x, size = size, mode = "nearest")
+    return up
+
 def final_conv(input_channel, output_channel):
     r"""One 3D convolutions, kernel size 3, padding 1, followed by a final convolution with kernel size 1, padding 0 and ReLU activation.
     Returns the convolutions.
@@ -652,7 +662,7 @@ class Decode_block_RU(nn.Module):
         :param torch.Tensor skip: Skip connection tensor from the encoding path to be added to the output of the upsampling convolution.
         """
         x = self.up(x)
-        x = up_sample(x, skip.shape[2:]) + skip
+        x = up_sample_nearest(x, skip.shape[2:]) + skip
         x = self.conv_1(x)
         x = self.res_1(x)
         x = self.res_2(x)

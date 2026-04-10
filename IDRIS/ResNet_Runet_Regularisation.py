@@ -189,11 +189,6 @@ class Sino_Net(nn.Module):
 
         cnn_input = sino
 
-        direct_bp = Projection_CNN.apply(self.physic, cnn_input, "backward")
-        direct_bp_norm = direct_bp / (self.sens_image + 1e-6)
-
-        direct_cnn2_output = self.cnn2(direct_bp_norm)
-
         cnn_sino = self.cnn(cnn_input)
 
         bp = Projection_CNN.apply(self.physic, cnn_sino, "backward")
@@ -204,7 +199,7 @@ class Sino_Net(nn.Module):
         cnn_bp = self.cnn2(bp_norm)
     
 
-        return cnn_bp, cnn_sino, direct_cnn2_output
+        return cnn_bp, cnn_sino,
 
 
 class Reconstruction():
@@ -286,10 +281,9 @@ class Reconstruction():
         for proj in data:
             for ep in range(epochs):
                 filtred_sino = self.recon_img(proj)[1] #the second output of the net is the sino after the cnn and before the ramp filter, so we can apply the loss directly on it without the ramp filter, which is more stable for the training of the net.
-                direct_img = Projection_CNN.apply(self.system_matrix, self.recon_img(proj)[2], "forward") 
                 rec_fp = Projection_CNN.apply(self.system_matrix, self.recon_img(proj)[0], "forward")
 
-                loss = self.alpha*loss_fn1(rec_fp, proj) + self.beta*loss_fn2(y=proj, x_net=filtred_sino, physics = physic, model = self.recon_img, output=1) + self.gamma*loss_fn1(direct_img, proj) 
+                loss = self.alpha*loss_fn1(rec_fp, proj) + self.beta*loss_fn2(y=proj, x_net=filtred_sino, physics = physic, model = self.recon_img, output=1) + self.gamma*loss_fn1(rec_fp, self.recon_img(proj)[1]) 
                 
                 self.LOSS[name].append(loss.item())
 
