@@ -67,7 +67,8 @@ def HammingFilter(w, wh = 0.9, wl = 0.1):
     return torch.tensor(filter).to(torch.device)
 
 def Filtrage(projections, filtre):
-    freq_fft = torch.fft.fftfreq(projections.shape[-2]).reshape((-1,1))
+    device = 'cuda' if torch.cuda.is_available() else 'cpu'
+    freq_fft = torch.fft.fftfreq(projections.shape[-2]).reshape((-1,1)).to(device)
     filter_total = filtre(freq_fft)
     proj_fft = torch.fft.fft(projections, axis=-2)
     proj_fft = proj_fft* filter_total
