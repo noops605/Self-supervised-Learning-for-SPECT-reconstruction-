@@ -406,7 +406,7 @@ def main():
     directory = Path(cfg["output_main"])
 
     if args.command == "train":
-        app.train(args.epochs, args.sigma_scale, directory, args.name)
+        app.train(args.epochs, directory, args.name)
 
 
 if __name__ == "__main__":
