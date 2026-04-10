@@ -195,7 +195,7 @@ class Sino_Net(nn.Module):
 
         bp_norm = bp / (self.sens_image + 1e-6)
         bp_norm = (bp_norm - torch.mean(bp_norm))/(torch.var(bp_norm) + 1e-6)
-        
+
         cnn_bp = self.cnn2(bp_norm)
     
 
@@ -280,7 +280,7 @@ class Reconstruction():
 
         for proj in data:
             for ep in range(epochs):
-                output, filtred_sino, _ = self.recon_img(proj, physic)
+                output, filtred_sino = self.recon_img(proj, physic)
                 rec_fp = Projection_CNN.apply(self.system_matrix, output, "forward")
 
                 loss = self.alpha*loss_fn1(rec_fp, proj) + self.beta*loss_fn2(y=proj, x_net=filtred_sino, physics = physic, model = self.recon_img, output=1) + self.gamma*loss_fn1(rec_fp, filtred_sino) 
