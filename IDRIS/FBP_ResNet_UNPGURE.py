@@ -301,7 +301,7 @@ class Reconstruction():
 
         for proj in data:
             for ep in range(epochs):
-                sino_net = self.recon_img(proj)
+                sino_net = self.recon_img(proj).to(self.device)
 
                 loss = loss_fn(y=proj, x_net=sino_net, physics = physic, model = self.recon_img)
                 
