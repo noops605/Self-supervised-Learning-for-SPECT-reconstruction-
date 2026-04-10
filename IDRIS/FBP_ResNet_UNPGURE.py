@@ -296,7 +296,7 @@ class Reconstruction():
         optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
         data = [self.proj]
         physic = SPECTphysics(self.system_matrix)
-        loss_fn = SurePGLoss(sigma=0, gain=40, second_derivative=True, unsure=True)
+        loss_fn = SurePGLoss(sigma=0.0, gain=40.0, second_derivative=True, unsure=True)
 
         for proj in data:
             for ep in range(epochs):
