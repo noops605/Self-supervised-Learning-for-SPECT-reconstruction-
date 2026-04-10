@@ -61,7 +61,38 @@ system_matrix = SPECTSystemMatrix(
     proj_meta = proj_meta)
 
 # Reconstruction 
-start_timer = time.perf_counter()
+
+def RampFilter(w):
+    return torch.abs(w)
+
+#c'est degeux mais bon
+def HammingFilter(w, wh = 0.9, wl = 0.1):
+    wh = wh/2
+    wl = wl/2
+
+    w = w.cpu().numpy()
+    filter = np.piecewise(
+    w,
+    [np.abs(w)<=wl, (wl<np.abs(w))*(wh>=np.abs(w)), np.abs(w)>wh],
+    [lambda w: 1, lambda w: 1/2*(1+np.cos(np.pi*(np.abs(w)-wl)/(wh-wl))), lambda w: 0])
+
+    return torch.tensor(filter).to(device)
+
+def Filtrage(projections, filtre):
+    freq_fft = torch.fft.fftfreq(projections.shape[-2]).reshape((-1,1)).to(device)
+    filter_total = filtre(freq_fft)
+    proj_fft = torch.fft.fft(projections, axis=-2)
+    proj_fft = proj_fft* filter_total
+    proj_filtered = torch.fft.ifft(proj_fft, axis=-2).real
+    return proj_filtered
+
+def FBP(projections, filtre):
+    filtred_proj = Filtrage(projections, filtre)
+    bp = system_matrix.backward(filtred_proj)
+    return bp * torch.pi / system_matrix.proj_meta.shape[0]
+
+# Reconstruction 
+#start_timer = time.perf_counter()
 proj = torch.abs(proj)
 likelihood = PoissonLogLikelihood(system_matrix, projections=proj, additive_term=scatter)
 reconstruction_algorithm = OSEM(likelihood)                                                 # You can replace this par any pytomography or homemade algorithm 

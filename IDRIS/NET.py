@@ -16,6 +16,20 @@ def double_conv(input_channel, output_channel):
     )
     return conv
 
+def big_double_conv(input_channel, output_channel):
+    r"""Two 3D convolutions, kernel size 3, padding 1, with ReLU activation in between.
+    Returns the convolutions.
+
+    :param int input_channel: number of input channels.
+    :param int output_channel: number of output channels.
+    """
+    conv = nn.Sequential(
+        nn.Conv3d(input_channel, output_channel, kernel_size = (7, 7, 7), padding = 'same'), nn.ReLU(),
+        nn.Conv3d(output_channel, output_channel, kernel_size = (7, 7, 7), padding = 'same')
+    )
+    return conv
+
+
 def double_conv_133(input_channel, output_channel):
     r"""Two 3D convolutions, kernel size 1x3x3, padding 0x1x1, with ReLU activation in between.
     Returns the convolutions.
@@ -28,6 +42,20 @@ def double_conv_133(input_channel, output_channel):
         nn.Conv3d(output_channel, output_channel, kernel_size = (1, 3, 3), padding = (0, 1, 1))
     )
     return conv
+
+def big_double_conv_133(input_channel, output_channel):
+    r"""Two 3D convolutions, kernel size 1x3x3, padding 0x1x1, with ReLU activation in between.
+    Returns the convolutions.
+
+    :param int input_channel: number of input channels.
+    :param int output_channel: number of output channels.
+    """
+    conv = nn.Sequential(
+        nn.Conv3d(input_channel, output_channel, kernel_size = (1, 7, 7), padding = (0, 3, 3)), nn.ReLU(),
+        nn.Conv3d(output_channel, output_channel, kernel_size = (1, 7, 7), padding = (0, 3, 3))
+    )
+    return conv
+
 
 def double_conv_U(input_channel, output_channel):
     r"""Two 3D convolutions, kernel size 3, padding 1, each followed by BatchNorm and LeakyReLU activation. Used for UNet type architectures.
@@ -127,6 +155,27 @@ class Residual_block(nn.Module):
         """
         output = self.relu(self.block(x) + x)
         return output
+    
+
+class Big_Residual_block(nn.Module):
+    r"""Residual block with two 3D convolutions, kernel size 3, padding 1, and ReLU activation. Used for ResNet type architectures.
+
+    :param int input_channel: number of input channels.
+    """
+    def __init__(self, input_channel):
+        super(Big_Residual_block, self).__init__()
+        self.block = big_double_conv(input_channel, input_channel)
+        self.relu = nn.ReLU()
+
+    def forward(self, x):
+        r"""Forward method for the residual block, adding the input to the output of the convolutional block and applying ReLU activation.
+        Returns the output tensor after the residual block.
+
+        :param torch.Tensor x: input tensor to be processed by the residual block.
+        """
+        output = self.relu(self.block(x) + x)
+        return output
+    
 
 class Residual_block_133(nn.Module):
     r"""Residual block with two 3D convolutions, kernel size 1x33, padding 0x1x1, and ReLU activation. Used for ResNet type architectures.
@@ -147,6 +196,27 @@ class Residual_block_133(nn.Module):
         output = self.relu(self.block(x) + x)
         return output
     
+
+class Big_Residual_block_133(nn.Module):
+    r"""Residual block with two 3D convolutions, kernel size 1x33, padding 0x1x1, and ReLU activation. Used for ResNet type architectures.
+
+    :param int input_channel: number of input channels.
+    """
+    def __init__(self, input_channel):
+        super(Big_Residual_block_133, self).__init__()
+        self.block = big_double_conv_133(input_channel, input_channel)
+        self.relu = nn.ReLU()
+
+    def forward(self, x):
+        r"""Forward method for the residual block, adding the input to the output of the convolutional block and applying ReLU activation.
+        Returns the output tensor after the residual block.
+
+        :param torch.Tensor x: input tensor to be processed by the residual block.
+        """
+        output = self.relu(self.block(x) + x)
+        return output
+    
+
 class Residual_block_133_metasin(nn.Module):
     r"""Residual block with two 3D convolutions, kernel size 1x33, padding 0x1x1, and ReLU activation. Used for ResNet type architectures.
 
@@ -328,6 +398,111 @@ class ResNet(nn.Module):
         self.relu = nn.ReLU()
 
         self.conv_1 = nn.Conv3d(self.input_canals, 32, kernel_size = (3, 3, 3), padding = (1, 1, 1))
+        self.res_1 = Residual_block(32)
+        self.res_2 = Residual_block(32)
+        self.res_3 = Residual_block(32)
+        self.res_4 = Residual_block(32)
+        self.res_5 = Residual_block(32)
+        self.res_6 = Residual_block(32)
+        self.res_7 = Residual_block(32)
+        self.res_8 = Residual_block(32)
+        self.res_9 = Residual_block(32)
+        self.conv_10 = nn.Conv3d(32, 1, kernel_size = (3, 3, 3), padding = (1, 1, 1))
+
+    def forward(self, x):
+        r"""Forward method for the ResNet, applying the initial convolutional layer followed by the 9 residual blocks and a final convolutional layer.
+        Returns the output tensor after the ResNet.
+
+        :param torch.Tensor x: Input tensor to be processed by the ResNet.
+        """
+        if self.input_canals == 1 and self.batch_size == 1 : 
+            x = self.conv_1(x.unsqueeze(0).unsqueeze(0))
+        elif self.batch_size == 1 : 
+            x = self.conv_1(x.unsqueeze(0))
+        else :
+            x = self.conv_1(x)
+        
+        x = self.res_1(x)
+        x = self.res_2(x)
+        x = self.res_3(x)
+        x = self.res_4(x)
+        x = self.res_5(x)
+        x = self.res_6(x)
+        x = self.res_7(x)
+        x = self.res_8(x)
+        x = self.res_9(x)
+        x = self.conv_10(x)
+
+        if self.batch_size == 1 : 
+            output = x.squeeze(0).squeeze(0)
+        else: 
+            output = x.squeeze(1)
+        return output
+
+class Big_ResNet(nn.Module):
+    r"""Residual network architecture with 9 residual blocks, each containing two 3D convolutions with kernel size 3, padding 1, and ReLU activation.
+    The number of channels is kept constant at 32 for all the convolutional layers.
+    """
+    def __init__(self, input_canals = 1, batch_size = 1):
+        super(Big_ResNet, self).__init__()
+        self.input_canals = input_canals
+        self.batch_size = batch_size
+        self.relu = nn.ReLU()
+
+        self.conv_1 = nn.Conv3d(self.input_canals, 32, kernel_size = (3, 3, 3), padding = (1, 1, 1))
+        self.res_1 = Big_Residual_block(32)
+        self.res_2 = Big_Residual_block(32)
+        self.res_3 = Big_Residual_block(32)
+        self.res_4 = Big_Residual_block(32)
+        self.res_5 = Big_Residual_block(32)
+        self.res_6 = Big_Residual_block(32)
+        self.res_7 = Big_Residual_block(32)
+        self.res_8 = Big_Residual_block(32)
+        self.res_9 = Big_Residual_block(32)
+        self.conv_10 = nn.Conv3d(32, 1, kernel_size = (3, 3, 3), padding = (1, 1, 1))
+
+    def forward(self, x):
+        r"""Forward method for the ResNet, applying the initial convolutional layer followed by the 9 residual blocks and a final convolutional layer.
+        Returns the output tensor after the ResNet.
+
+        :param torch.Tensor x: Input tensor to be processed by the ResNet.
+        """
+        if self.input_canals == 1 and self.batch_size == 1 : 
+            x = self.conv_1(x.unsqueeze(0).unsqueeze(0))
+        elif self.batch_size == 1 : 
+            x = self.conv_1(x.unsqueeze(0))
+        else :
+            x = self.conv_1(x)
+        
+        x = self.res_1(x)
+        x = self.res_2(x)
+        x = self.res_3(x)
+        x = self.res_4(x)
+        x = self.res_5(x)
+        x = self.res_6(x)
+        x = self.res_7(x)
+        x = self.res_8(x)
+        x = self.res_9(x)
+        x = self.conv_10(x)
+
+        if self.batch_size == 1 : 
+            output = x.squeeze(0).squeeze(0)
+        else: 
+            output = x.squeeze(1)
+        return output
+    
+
+class ResNet_133(nn.Module):
+    r"""Residual network architecture with 9 residual blocks, each containing two 3D convolutions with kernel size 1x3x3, padding 0x1x1, and ReLU activation.
+    The number of channels is kept constant at 32 for all the convolutional layers.
+    """
+    def __init__(self, input_canals = 1, batch_size = 1):
+        super(ResNet_133, self).__init__()
+        self.input_canals = input_canals
+        self.batch_size = batch_size
+        self.relu = nn.ReLU()
+
+        self.conv_1 = nn.Conv3d(self.input_canals, 32, kernel_size = (3, 3, 3), padding = (1, 1, 1))
         self.res_1 = Residual_block_133(32)
         self.res_2 = Residual_block_133(32)
         self.res_3 = Residual_block_133(32)
@@ -369,27 +544,27 @@ class ResNet(nn.Module):
             output = x.squeeze(1)
         return output
 
-class ResNet_133(nn.Module):
+class Big_ResNet_133(nn.Module):
     r"""Residual network architecture with 9 residual blocks, each containing two 3D convolutions with kernel size 1x3x3, padding 0x1x1, and ReLU activation.
     The number of channels is kept constant at 32 for all the convolutional layers.
     """
     def __init__(self, input_canals = 1, batch_size = 1):
-        super(ResNet_133, self).__init__()
+        super(Big_ResNet_133, self).__init__()
         self.input_canals = input_canals
         self.batch_size = batch_size
         self.relu = nn.ReLU()
 
-        self.conv_1 = nn.Conv3d(self.input_canals, 32, kernel_size = (1, 3, 3), padding = (0, 1, 1))
-        self.res_1 = Residual_block_133(32)
-        self.res_2 = Residual_block_133(32)
-        self.res_3 = Residual_block_133(32)
-        self.res_4 = Residual_block_133(32)
-        self.res_5 = Residual_block_133(32)
-        self.res_6 = Residual_block_133(32)
-        self.res_7 = Residual_block_133(32)
-        self.res_8 = Residual_block_133(32)
-        self.res_9 = Residual_block_133(32)
-        self.conv_10 = nn.Conv3d(32, 1, kernel_size = (1, 3, 3), padding = (0, 1, 1))
+        self.conv_1 = nn.Conv3d(self.input_canals, 32, kernel_size = (3, 3, 3), padding = (1, 1, 1))
+        self.res_1 = Big_Residual_block_133(32)
+        self.res_2 = Big_Residual_block_133(32)
+        self.res_3 = Big_Residual_block_133(32)
+        self.res_4 = Big_Residual_block_133(32)
+        self.res_5 = Big_Residual_block_133(32)
+        self.res_6 = Big_Residual_block_133(32)
+        self.res_7 = Big_Residual_block_133(32)
+        self.res_8 = Big_Residual_block_133(32)
+        self.res_9 = Big_Residual_block_133(32)
+        self.conv_10 = nn.Conv3d(32, 1, kernel_size = (3, 3, 3), padding = (1, 1, 1))
 
     def forward(self, x):
         r"""Forward method for the ResNet, applying the initial convolutional layer followed by the 9 residual blocks and a final convolutional layer.
@@ -420,6 +595,7 @@ class ResNet_133(nn.Module):
         else: 
             output = x.squeeze(1)
         return output
+    
 
 class Encode_block_RU(nn.Module):
     r"""Encoding block for the RUNet architecture, consisting of a simple convolutional block followed by two residual blocks 
