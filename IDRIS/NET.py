@@ -88,7 +88,7 @@ def conv_down(input_channel):
 
     :param int input_channel: number of input channels.
     """
-    conv = nn.Conv3d(input_channel, input_channel, kernel_size = (3, 3, 3), stride = (2, 2, 2), padding = (1, 1, 1))
+    conv = nn.Conv3d(input_channel, input_channel, kernel_size = (4, 4, 4), stride = (2, 2, 2), padding = (1, 1, 1)) # to be coherent with conv_up
     return conv
 
 def conv_up(input_channel, output_channel):
@@ -98,7 +98,7 @@ def conv_up(input_channel, output_channel):
     :param int input_channel: number of input channels.
     :param int output_channel: number of output channels.
     """
-    conv = nn.ConvTranspose3d(input_channel, output_channel, kernel_size = (3, 3, 3), stride = (2, 2, 2), padding = (1, 1, 1))
+    conv = nn.ConvTranspose3d(input_channel, output_channel, kernel_size = (4, 4, 4), stride = (2, 2, 2), padding = (1, 1, 1)) # using kernel_size divided by stride to avoid checkerboard effect
     return conv
 
 def up_sample(x, size):
@@ -661,7 +661,7 @@ class Decode_block_RU(nn.Module):
         :param torch.Tensor x: Input tensor to be processed by the Decode_block_RU.
         :param torch.Tensor skip: Skip connection tensor from the encoding path to be added to the output of the upsampling convolution.
         """
-        x = self.up(x)
+        
         x = up_sample_nearest(x, skip.shape[2:]) + skip
         x = self.conv_1(x)
         x = self.res_1(x)

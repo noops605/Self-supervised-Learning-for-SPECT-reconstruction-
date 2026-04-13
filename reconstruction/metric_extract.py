@@ -61,6 +61,7 @@ for k in range (400) :
 #plt.grid()
 #plt.show()
 data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/nrmse_ResNet_Runet_RegularisationLoss_400_IEC_Exp.pth", map_location='cpu')
+data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/nrmse_ResNet_Runet_RegularisationLoss_100_IEC_Exp.pth", map_location='cpu')
 for k in range (400) : 
     if data[k] > 0.25 : 
         data[k] = 0
@@ -68,13 +69,14 @@ for k in range (400) :
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~NRMSE Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 plt.figure(figsize=(10, 5))
 plt.plot(data, label='NRMSE ResNet_Runet_RegularisationLoss_400_IEC_Exp', color = 'b')
+plt.plot(data2, label='NRMSE ResNet_Runet_RegularisationLoss_100_IEC_Exp', color = 'r')
 plt.xlabel('Iteration')
 plt.ylabel('NRMSE Value')
 plt.title('NRMSE Value vs Iteration')
 plt.legend()
 plt.grid()
 plt.show()
-data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/loss_ResNet_Runet_RegularisationLoss_400_IEC_Exp.pth", map_location='cpu')
+data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/loss_ResNet_Runet_RegularisationLoss_100_IEC_Exp.pth", map_location='cpu')
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~Loss Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 plt.figure(figsize=(10, 5))
 plt.plot(data, label='Loss ResNet_Runet_RegularisationLoss_400_IEC_Exp', color = 'b')

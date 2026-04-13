@@ -283,8 +283,14 @@ class Reconstruction():
                 output, filtred_sino = self.recon_img(proj, physic)
                 rec_fp = Projection_CNN.apply(self.system_matrix, output, "forward")
 
-                loss = self.alpha*loss_fn1(rec_fp, proj) + self.beta*loss_fn2(y=proj, x_net=filtred_sino, physics = physic, model = self.recon_img, output=1) + self.gamma*loss_fn1(rec_fp, filtred_sino) 
+                loss1 = self.alpha*loss_fn1(rec_fp, proj)
+                loss2 = self.beta*loss_fn2(y=proj, x_net=filtred_sino, physics = physic, model = self.recon_img, output=1)
+                loss3 = self.gamma*loss_fn1(rec_fp, filtred_sino)
                 
+                if ep%10 == 0 :
+                    print(f"Epoch {ep} - Loss1 : {loss1.item()} - Loss2 : {loss2.item()} - Loss3 : {loss3.item()}")
+                loss = loss1 + loss2 + loss3
+
                 self.LOSS[name].append(loss.item())
 
                 with torch.no_grad() :
