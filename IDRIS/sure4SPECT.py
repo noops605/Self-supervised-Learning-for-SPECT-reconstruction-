@@ -643,4 +643,8 @@ class SurePGLoss4Reg(Loss):
             loss_div2 = torch.zeros_like(loss_div1)
 
         loss_sure = loss_mc + loss_div1 + loss_div2 + offset
+
+        if loss_sure < 0 : 
+            loss_sure = loss_mc + loss_div1 + loss_div2 # prevent the loss to be negative which can cause issues for the optimization of the regularization parameter in the bilevel setting of sure4spect
+
         return loss_sure

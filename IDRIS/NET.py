@@ -70,6 +70,19 @@ def double_conv_U(input_channel, output_channel):
     )
     return conv
 
+def double_conv_U_solobatch(input_channel, output_channel):
+    r"""Two 3D convolutions, kernel size 3, padding 1, each followed by InstanceNorm and LeakyReLU activation. Used for UNet type architectures.
+    Returns the convolutions.
+    
+    :param int input_channel: number of input channels.
+    :param int output_channel: number of output channels.
+    """
+    conv = nn.Sequential(
+        nn.Conv3d(input_channel, output_channel, kernel_size = (3, 3, 3), padding = (1, 1, 1)), nn.InstanceNorm3d(output_channel), nn.LeakyReLU(),
+        nn.Conv3d(output_channel, output_channel, kernel_size = (3, 3, 3), padding = (1, 1, 1)), nn.InstanceNorm3d(output_channel), nn.LeakyReLU()
+    )
+    return conv
+
 def simple_conv_RU(input_channel, output_channel):
     r"""Simple 3D convolution, kernel size 3, padding 1, followed by BatchNorm and LeakyReLU activation. Used for RUNet.
     Returns the convolution.
@@ -79,6 +92,18 @@ def simple_conv_RU(input_channel, output_channel):
     """
     conv = nn.Sequential(
         nn.Conv3d(input_channel, output_channel, kernel_size = (3, 3, 3), padding = (1, 1, 1)), nn.BatchNorm3d(output_channel), nn.LeakyReLU()
+    )
+    return conv
+
+def simple_conv_RU_solobatch(input_channel, output_channel):
+    r"""Simple 3D convolution, kernel size 3, padding 1, followed by InstanceNorm and LeakyReLU activation. Used for RUNet.
+    Returns the convolution.
+
+    :param int input_channel: number of input channels.
+    :param int output_channel: number of output channels.
+    """
+    conv = nn.Sequential(
+        nn.Conv3d(input_channel, output_channel, kernel_size = (3, 3, 3), padding = (1, 1, 1)), nn.InstanceNorm3d(output_channel), nn.LeakyReLU()
     )
     return conv
 
@@ -616,10 +641,10 @@ class Encode_block_RU(nn.Module):
     """
     def __init__(self, input_channel, output_channel):
         super(Encode_block_RU, self).__init__()
-        self.conv_1 = simple_conv_RU(input_channel, output_channel)
+        self.conv_1 = simple_conv_RU_solobatch(input_channel, output_channel)
         self.res_1 = Residual_block(output_channel)
         self.res_2 = Residual_block(output_channel)
-        self.conv_2 = simple_conv_RU(output_channel, output_channel)
+        self.conv_2 = simple_conv_RU_solobatch(output_channel, output_channel)
         self.down = conv_down(output_channel)
 
     def forward(self, x):
@@ -648,10 +673,10 @@ class Decode_block_RU(nn.Module):
     def __init__(self, input_channel, output_channel):
         super(Decode_block_RU, self).__init__()
         self.up = conv_up(input_channel, output_channel)
-        self.conv_1 = simple_conv_RU(output_channel, output_channel)
+        self.conv_1 = simple_conv_RU_solobatch(output_channel, output_channel)
         self.res_1 = Residual_block(output_channel)
         self.res_2 = Residual_block(output_channel)
-        self.conv_2 = simple_conv_RU(output_channel, output_channel)
+        self.conv_2 = simple_conv_RU_solobatch(output_channel, output_channel)
 
     def forward(self, x, skip):
         r"""Forward method for the decoding block, applying the upsampling convolution and convolutional blocks to the input tensor,
@@ -679,10 +704,10 @@ class Bottleneck_RU(nn.Module):
     """
     def __init__(self, input_channel, output_channel):
         super(Bottleneck_RU, self).__init__()
-        self.conv_1 = simple_conv_RU(input_channel, output_channel)
+        self.conv_1 = simple_conv_RU_solobatch(input_channel, output_channel)
         self.res_1 = Residual_block(output_channel)
         self.res_2 = Residual_block(output_channel)
-        self.conv_2 = simple_conv_RU(output_channel, output_channel)
+        self.conv_2 = simple_conv_RU_solobatch(output_channel, output_channel)
 
     def forward(self, x):
         r"""Forward method for the bottleneck block, applying the convolutional and residual blocks to the input tensor.
