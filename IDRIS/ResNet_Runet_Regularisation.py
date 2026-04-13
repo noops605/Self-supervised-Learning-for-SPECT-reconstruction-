@@ -275,7 +275,7 @@ class Reconstruction():
         optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
         data = [self.proj]
         loss_fn1 = torch.nn.MSELoss()
-        loss_fn2 = SurePGLoss4Reg(sigma=0.0, gain=40.0, second_derivative=True, unsure=True)
+        loss_fn2 = SurePGLoss4Reg(sigma=0.0, gain=4.0, second_derivative=True, unsure=True)
         physic = IdentityPhysics(self.device)
 
         for proj in data:
