@@ -265,7 +265,7 @@ class Reconstruction():
                 self.apply(file_name)
                 return
 
-        self.LOSS[name] = []
+        self.LOSS[name] = {'loss1' : [], 'loss2' : [], 'loss3' : [], 'loss' : []}
         self.NRMSE[name] = []
         self.CNR[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
         self.RC[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
@@ -286,12 +286,17 @@ class Reconstruction():
                 loss1 = self.alpha*loss_fn1(rec_fp, proj)
                 loss2 = self.beta*loss_fn2(y=proj, x_net=filtred_sino, physics = physic, model = self.recon_img, output=1)
                 loss3 = self.gamma*loss_fn1(rec_fp, filtred_sino)
-                
+
                 if ep%10 == 0 :
                     print(f"Epoch {ep} - Loss1 : {loss1.item()} - Loss2 : {loss2.item()} - Loss3 : {loss3.item()}")
+
+                
                 loss = loss1 + loss2 + loss3
 
-                self.LOSS[name].append(loss.item())
+                self.LOSS[name]['loss1'].append(loss1.item())
+                self.LOSS[name]['loss2'].append(loss2.item())
+                self.LOSS[name]['loss3'].append(loss3.item())
+                self.LOSS[name]['loss'].append(loss.item())
 
                 with torch.no_grad() :
 
@@ -344,7 +349,7 @@ class Reconstruction():
                         mask_tensor = torch.tensor(mask_np, device = self.device, dtype = torch.float32)
                         recon_mask = recon * (mask_tensor == 1)
                         save_image(Path("apply_img")/(name + "_" + mask + ".nii.gz"), recon_mask)
-                    return 
+             
 
                 out = name + ".nii.gz"
 
