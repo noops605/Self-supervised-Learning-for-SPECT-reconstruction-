@@ -10,7 +10,7 @@ from pytomography.transforms.SPECT import SPECTAttenuationTransform, SPECTPSFTra
 from pytomography.io.SPECT import dicom
 from pytomography.likelihoods import PoissonLogLikelihood
 from pytomography.algorithms.preconditioned_gradient_ascent import OSEM
-
+from IDRIS.Metrics_IEC import RC, CNR, NRMSE, CRC, load_mha_as_torch
 def open_image(path):
     image_itk = sitk.ReadImage(path)
     image_np = sitk.GetArrayFromImage(image_itk)
@@ -33,6 +33,8 @@ n_iters, n_subsets = 10, 8
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 input_path = Path("/lustre/fsn1/projects/rech/hbu/upf11fz/IEC_Exp")
 output_path = Path("/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main")
+METRIC_LABEL_DIR = Path("/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/labels_4mm.mha")
+METRIC_SOURCE_DIR = Path("/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/source_4mm.mha")
 
 # Open DICOM
 path_CT = input_path / 'CT'
@@ -98,7 +100,23 @@ likelihood = PoissonLogLikelihood(system_matrix, projections=proj, additive_term
 reconstruction_algorithm = OSEM(likelihood)                                                 # You can replace this par any pytomography or homemade algorithm 
 reconstructed_object = reconstruction_algorithm(n_iters= n_iters, n_subsets=n_subsets)      # using system_matrix.forward/system_matrix.backward    
 reconstructed_object_calibrated = reconstructed_object / (calib_factor * frame_duration)
-end_timer = time.perf_counter()
-print(f"Reconstruction completed in {end_timer - start_timer:.2f} seconds")
 # Note that here I juste save an image without taking in account the spacing, origin etc
+L_NRMSE = []
+L_CNR = {'1' : [], '2' : [], '3' : [], '4' : []}
+L_RC = {'1' : [], '2' : [], '3' : [], '4' : []}
+L_CRC = {'1' : [], '2' : [], '3' : [], '4' : []}
+ 
+labels = load_mha_as_torch(METRIC_LABEL_DIR, device)
+src = load_mha_as_torch(METRIC_SOURCE_DIR, device)
+
+for k in range(4):
+    L_CNR[f'{k+1}'].append(CNR(reconstructed_object_calibrated, k + 2, labels))
+    L_RC[f'{k+1}'].append(RC(reconstructed_object_calibrated, k + 2, labels, src))
+    L_CRC[f'{k+1}'].append(CRC(reconstructed_object_calibrated, k + 2, labels, src))
+
+torch.save(L_NRMSE, output_path / "nrmse_Osem.pth")
+torch.save(L_CNR, output_path / "cnr_Osem.pth")
+torch.save(L_RC, output_path / "rc_Osem.pth")
+torch.save(L_CRC, output_path / "crc_Osem.pth")
+
 save_image(output_path/'Filtred_OSEM_IEC.nii.gz', reconstructed_object_calibrated)
