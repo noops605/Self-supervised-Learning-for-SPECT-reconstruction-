@@ -10,7 +10,7 @@ from pytomography.transforms.SPECT import SPECTAttenuationTransform, SPECTPSFTra
 from pytomography.io.SPECT import dicom
 from pytomography.likelihoods import PoissonLogLikelihood
 from pytomography.algorithms.preconditioned_gradient_ascent import OSEM
-from IDRIS.Metrics_IEC import RC, CNR, NRMSE, CRC, load_mha_as_torch
+from Metrics_IEC import load_mha_as_torch, CNR, RC, CRC, NRMSE 
 def open_image(path):
     image_itk = sitk.ReadImage(path)
     image_np = sitk.GetArrayFromImage(image_itk)
