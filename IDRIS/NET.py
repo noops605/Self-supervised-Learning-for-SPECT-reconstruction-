@@ -126,6 +126,16 @@ def conv_up(input_channel, output_channel):
     conv = nn.ConvTranspose3d(input_channel, output_channel, kernel_size = (4, 4, 4), stride = (2, 2, 2), padding = (1, 1, 1)) # using kernel_size divided by stride to avoid checkerboard effect
     return conv
 
+def channel_down(input_channel, output_channel):
+    r"""Transpose convolution for upsampling, kernel size 3, stride 2, padding 1, output padding 1. Used for UNet type architectures.
+    Returns the transpose convolution.
+
+    :param int input_channel: number of input channels.
+    :param int output_channel: number of output channels.
+    """
+    conv = nn.ConvTranspose3d(input_channel, output_channel, kernel_size = (1, 1, 1), stride = (1, 1, 1), padding = (1, 1, 1)) 
+    return conv
+
 def up_sample(x, size):
     r"""Interpolation for upsampling, using trilinear interpolation. Used for UNet type architectures.
     Returns the interpolation.
@@ -672,7 +682,7 @@ class Decode_block_RU(nn.Module):
     """
     def __init__(self, input_channel, output_channel):
         super(Decode_block_RU, self).__init__()
-        self.up = conv_up(input_channel, output_channel)
+        self.up = channel_down(input_channel, output_channel)
         self.conv_1 = simple_conv_RU_solobatch(output_channel, output_channel)
         self.res_1 = Residual_block(output_channel)
         self.res_2 = Residual_block(output_channel)
@@ -692,7 +702,7 @@ class Decode_block_RU(nn.Module):
 
         x = up_sample_nearest(x, skip.shape[2:]) + skip
         print(f"Shape after sample_nearest : {x.shape}")
-        
+
         x = self.conv_1(x)
         x = self.res_1(x)
         x = self.res_2(x)
