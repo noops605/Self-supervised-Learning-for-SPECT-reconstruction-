@@ -338,17 +338,17 @@ class Reconstruction():
                 filtred_bp = self.recon_img(self.proj)[0]
                 recon = filtred_bp * torch.pi / self.system_matrix.proj_meta.shape[0]
                 #Save the recon image with all the mask if we are in the VP case
-                if MASK_DIR is not None :
-                    L_mask = ["mask_colon", "mask_duodenum", "mask_gallbladder", "mask_kidney_left",
-                              "mask_kidney_right", "mask_lesion_0", "mask_lesion_1", "mask_lesion_2",
-                                "mask_lesion_3", "mask_lesion_4", "mask_lesion_5", "mask_lesion_6",
-                                "mask_lesion_7", "mask_lesion_8", "mask_lesion_9", "mask_liver", "mask_pancreas",
-                                  "mask_small_bowel","mask_spleen", "mask_stomach", "mask_urinary_bladder"]
-                    for mask in L_mask : 
-                        mask_np = nib.load(str(DATA_DIR + "/segmentation/" + mask + ".nii.gz")).get_fdata()
-                        mask_tensor = torch.tensor(mask_np, device = self.device, dtype = torch.float32)
-                        recon_mask = recon * (mask_tensor == 1)
-                        save_image(Path("apply_img")/(name + "_" + mask + ".nii.gz"), recon_mask)
+                #if MASK_DIR is not None :
+                 #   L_mask = ["mask_colon", "mask_duodenum", "mask_gallbladder", "mask_kidney_left",
+                  #            "mask_kidney_right", "mask_lesion_0", "mask_lesion_1", "mask_lesion_2",
+                   #             "mask_lesion_3", "mask_lesion_4", "mask_lesion_5", "mask_lesion_6",
+                    #            "mask_lesion_7", "mask_lesion_8", "mask_lesion_9", "mask_liver", "mask_pancreas",
+                     #             "mask_small_bowel","mask_spleen", "mask_stomach", "mask_urinary_bladder"]
+                    #for mask in L_mask : 
+                     #   mask_np = nib.load(str(DATA_DIR + "/segmentation/" + mask + ".nii.gz")).get_fdata()
+                      #  mask_tensor = torch.tensor(mask_np, device = self.device, dtype = torch.float32)
+                       # recon_mask = recon * (mask_tensor == 1)
+                        #save_image(Path("apply_img")/(name + "_" + mask + ".nii.gz"), recon_mask)
              
 
                 out = name + ".nii.gz"
