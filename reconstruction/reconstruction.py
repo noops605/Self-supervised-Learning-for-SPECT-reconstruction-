@@ -57,12 +57,12 @@ system_matrix = SPECTSystemMatrix(
     proj_meta = proj_meta)
 
 # Reconstruction
-mask_np = nib.load(str("/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0/segmentation/mask_stomach.nii.gz")).get_fdata()
+mask_np = nib.load(str("/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0/segmentation/mask_liver.nii.gz")).get_fdata()
 mask_tensor = torch.tensor(mask_np, device = device, dtype = torch.float32)
 likelihood = PoissonLogLikelihood(system_matrix, projections=proj)
 reconstruction_algorithm = OSEM(likelihood)                                                 # You can replace this par any pytomography or homemade algorithm 
 reconstructed_object = reconstruction_algorithm(n_iters= n_iters, n_subsets=n_subsets)      # using system_matrix.forward/system_matrix.backward  
-reconstructed_object = reconstructed_object * mask_tensor
+reconstructed_object = reconstructed_object
 
 # Note that here I juste save an image without taking in account the spacing, origin etc
-save_image(output_path/'OSEM_VP0_Stomach.nii.gz', reconstructed_object)
+save_image(output_path/'OSEM_VP0.nii.gz', reconstructed_object)

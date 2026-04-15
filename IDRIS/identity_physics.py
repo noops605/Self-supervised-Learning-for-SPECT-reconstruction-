@@ -7,7 +7,10 @@ import matplotlib.pyplot as plt
 import deepinv
 
 class IdentityPhysics(deepinv.physics.Physics):
-    def A(self, x):
-        return x
-    def A_adj(self, y):
-        return y
+    def __init__(self, device='cpu'):
+        super().__init__()
+        self.device = device
+    def forward(self, x):
+        return torch.tensor(x, device = self.device, dtype = x.dtype)
+    def backward(self, y):
+        return torch.tensor(y, device = self.device, dtype = y.dtype)

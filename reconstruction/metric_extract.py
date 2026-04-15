@@ -54,8 +54,9 @@ for k in range(len(L)-1):
     plt.plot(x_seg, yosem, color='g')
 
 plt.xlabel('Volume')
-plt.ylabel('RC Value')
+plt.ylabel('CRC Value')
 plt.title('CRC Value vs Volume')
+plt.xticks(L)
 plt.legend()
 plt.grid()
 plt.show()
@@ -70,51 +71,48 @@ osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~CNR Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 
-L1 = np.array([0, 0, data['4'][349], data['3'][349], data['2'][349], data['1'][349]])
-L2 = np.array([0, 0, data2['4'][349], data2['3'][399], data2['2'][399], data2['1'][399]])
-Losem = np.array([0, 0, osem['4'][0], osem['3'][0], osem['2'][0], osem['1'][0]])
+sphere1_1 = np.array(data['1'])
+sphere1_2 = np.array(data['2'])
+sphere1_3 = np.array(data['3'])
+sphere1_4 = np.array(data['4'])
 
-# coeffs
-coeffs1 = [[(L1[k]-L1[k+1])/(L[k]-L[k+1]),
-            L1[k] - L[k]*(L1[k]-L1[k+1])/(L[k]-L[k+1])]
-           for k in range(len(L)-1)]
+sphere2_1 = np.array(data2['1'])
+sphere2_2 = np.array(data2['2'])
+sphere2_3 = np.array(data2['3'])
+sphere2_4 = np.array(data2['4'])
 
-coeffs2 = [[(L2[k]-L2[k+1])/(L[k]-L[k+1]),
-            L2[k] - L[k]*(L2[k]-L2[k+1])/(L[k]-L[k+1])]
-           for k in range(len(L)-1)]
+derive1_1 = np.gradient(sphere1_1)
+derive1_2 = np.gradient(sphere1_2)
+derive1_3 = np.gradient(sphere1_3)
+derive1_4 = np.gradient(sphere1_4)
 
-coeffsosem = [[(Losem[k]-Losem[k+1])/(L[k]-L[k+1]),
-            Losem[k] - L[k]*(Losem[k]-Losem[k+1])/(L[k]-L[k+1])]
-           for k in range(len(L)-1)]
+derive2_1 = np.gradient(sphere2_1)
+derive2_2 = np.gradient(sphere2_2)
+derive2_3 = np.gradient(sphere2_3)
+derive2_4 = np.gradient(sphere2_4)
 
-lin_L = np.linspace(0, max(L), int(max(L)*10))
-
-plt.figure(figsize=(10, 5))
-
-# scatter
-plt.scatter(L, L2, label='CNR ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color='b')
-plt.scatter(L, L1, label='CNR ResNet3D Runet MSE 350', color='r')
-plt.scatter(L, Losem, label='CNR Osem', color='g')
-
-# segments
-for k in range(len(L)-1):
-
-    start = int(L[k]*10)
-    end = int(L[k+1]*10)
-
-    x_seg = lin_L[start:end]
-
-    y1 = coeffs1[k][0]*x_seg + coeffs1[k][1]
-    y2 = coeffs2[k][0]*x_seg + coeffs2[k][1]
-    yosem = coeffsosem[k][0]*x_seg + coeffsosem[k][1]
-
-    plt.plot(x_seg, y2, color='b')
-    plt.plot(x_seg, y1, color='r')
-    plt.plot(x_seg, yosem, color='g')
-
-plt.xlabel('Volume')
-plt.ylabel('RC Value')
-plt.title('CRC Value vs Volume')
+plt.figure(figsize=(20, 10))
+plt.subplot(2,2,1)
+plt.plot(derive1_1, label='ResNet3D Runet MSE 350 Sphere 1', color = 'r')
+plt.plot(derive2_1, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
+plt.xlabel('Sphere 1')
+plt.ylabel('CNR gradient Value')
+plt.subplot(2,2,2)
+plt.plot(derive1_2, label='ResNet3D Runet MSE 350 Sphere 2', color = 'r')
+plt.plot(derive2_2, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
+plt.xlabel('Sphere 2')
+plt.ylabel('CNR gradient Value')
+plt.subplot(2,2,3)
+plt.plot(derive1_3, label='ResNet3D Runet MSE 350 Sphere 3', color = 'r')
+plt.plot(derive2_3, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
+plt.xlabel('Sphere 3')
+plt.ylabel('CNR gradient Value')
+plt.subplot(2,2,4)
+plt.plot(derive1_4, label='ResNet3D Runet MSE 350 Sphere 4', color = 'r')
+plt.plot(derive2_4, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
+plt.xlabel('Sphere 4')
+plt.ylabel('CNR gradient Value')
+plt.suptitle('CNR gradient Value vs Iteration')
 plt.legend()
 plt.grid()
 plt.show()
@@ -173,7 +171,8 @@ for k in range(len(L)-1):
 
 plt.xlabel('Volume')
 plt.ylabel('RC Value')
-plt.title('CRC Value vs Volume')
+plt.title('RC Value vs Volume')
+plt.xticks(L)
 plt.legend()
 plt.grid()
 plt.show()
