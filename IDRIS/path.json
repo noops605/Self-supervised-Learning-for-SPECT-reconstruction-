@@ -128,7 +128,7 @@
       "VP_0" : {  "data_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0",
                   "models_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
                   "metric_label" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/reconstruction/labelsVP0.nii.gz",
-                  "metric_source" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/O/source.nii.gz",
+                  "metric_source" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0/source.nii.gz",
                   "output_main" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
                   "mask_colon" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0/segmentation/mask_colon.nii.gz",
                   "mask_duodenum" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0/sementation/mask_duodenum.nii.gz",
