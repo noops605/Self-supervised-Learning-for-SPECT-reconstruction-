@@ -686,7 +686,10 @@ class Decode_block_RU(nn.Module):
         :param torch.Tensor x: Input tensor to be processed by the Decode_block_RU.
         :param torch.Tensor skip: Skip connection tensor from the encoding path to be added to the output of the upsampling convolution.
         """
+        print(x.shape())
         x = self.up(x)
+        print(x.shape())
+
         x = up_sample_nearest(x, skip.shape[2:]) + skip
         x = self.conv_1(x)
         x = self.res_1(x)
