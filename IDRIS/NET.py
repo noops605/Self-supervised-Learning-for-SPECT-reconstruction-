@@ -133,7 +133,7 @@ def channel_down(input_channel, output_channel):
     :param int input_channel: number of input channels.
     :param int output_channel: number of output channels.
     """
-    conv = nn.ConvTranspose3d(input_channel, output_channel, kernel_size = (1, 1, 1), stride = (1, 1, 1), padding = (1, 1, 1)) 
+    conv = nn.ConvTranspose3d(input_channel, output_channel, kernel_size = (1, 1, 1), stride = (1, 1, 1), padding = (0, 0, 0)) 
     return conv
 
 def up_sample(x, size):
