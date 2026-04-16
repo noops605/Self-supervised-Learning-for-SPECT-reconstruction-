@@ -35,8 +35,10 @@ from sure4SPECT import SurePGLoss, SurePGLoss4Reg
 from SPECTphysic import SPECTphysics
 
 
-EPOCHS = 500
+EPOCHS = 400
 INPUT_PATH = Path("/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0")
+SOURCE_PATH = Path("/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0/source.nii.gz")
+LABELS_PATH = Path("/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/reconstruction/labelsVP0.nii.gz")
 def open_image(path):
     r"""Read and convert a SimpleITK image to a PyTorch tensor. 
     Returns the tensor.
@@ -210,14 +212,15 @@ def objective(trial) :
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     system_matrix, proj = init(input_path = INPUT_PATH)
     model = Sino_Net(proj, system_matrix)
-
+    
     alpha = trial.suggest_float(name ='alpha', low = 0., high = 1., step = 0.01)
     beta = trial.suggest_float(name = 'beta', low = 0., high = 1., step = 0.01)
     gamma = trial.suggest_float(name = 'gamma', low = 0., high = 1., step = 0.01)
+    lr = trial.suggest_categorical(name = 'lr', choices=[5e-04, 1e-04, 5e-05, 1e-05, 5e-06])
 
     # Training of the model
     model.train()
-    optimizer = torch.optim.Adam(model.parameters(), lr=1e-04)
+    optimizer = torch.optim.Adam(model.parameters(), lr = lr)
     data = [proj]
     loss_fn1 = torch.nn.MSELoss()
     loss_fn2 = SurePGLoss4Reg(sigma=0.0, gain=4.0, second_derivative=True, unsure=True)
@@ -236,10 +239,52 @@ def objective(trial) :
             optimizer.step()
             optimizer.zero_grad()
         
-    # Validation of the model
+        # Validation of the model
 
-    model.eval()
+        model.eval()
+
+        with torch.no_grad():
+
+            bp_ep = output
+            recon_ep = bp_ep * torch.pi / system_matrix.proj_meta.shape[0]
+
+            labels = load_mha_as_torch(LABELS_PATH, device)
+            src = load_mha_as_torch(SOURCE_PATH, device)
+            
+            nrmse = NRMSE(recon_ep, labels, src)
+
+        optuna.Trial.report(nrmse, ep)
+
+        # Handle the puning based on the intermediate value
+        if trial.should_prune : 
+            raise optuna.exceptions.TrialPruned()
+        
+    return nrmse
+
+if __name__ == "__main__" :
+    study = optuna.create_study(direction = 'minimize')
+    study.optimize(objective, n_trials = 100, timeout = None )
+
+    pruned_trials = study.get_trials(deepcopy=False, states = [TrialState.PRUNED])
+    complete_trials = study.get_trials(deepcopy=False, states = [TrialState.COMPLETE])
+
+    print("Study statistics: ")
+    print("  Number of finished trials: ", len(study.trials))
+    print("  Number of pruned trials: ", len(pruned_trials))
+    print("  Number of complete trials: ", len(complete_trials))
+
+    print("Best trial:")
+    trial = study.best_trial
+
+    print("  Value: ", trial.value)
+
+    print("  Params: ")
+    for key, value in trial.params.items():
+        print("    {}: {}".format(key, value))
     
+
+
+
 
 
 
