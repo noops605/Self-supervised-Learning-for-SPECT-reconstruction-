@@ -39,6 +39,10 @@ EPOCHS = 400
 INPUT_PATH = Path("/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0")
 SOURCE_PATH = Path("/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0/source.nii.gz")
 LABELS_PATH = Path("/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/reconstruction/labelsVP0.nii.gz")
+n_trials = 100
+study_name = "optuna_ResNet_Runet_RegularisationLoss_400_VP0"
+storage_name = "sqlite:///{study_name}.db".format(study_name)
+
 def open_image(path):
     r"""Read and convert a SimpleITK image to a PyTorch tensor. 
     Returns the tensor.
@@ -217,7 +221,7 @@ def objective(trial) :
     beta = trial.suggest_float(name = 'beta', low = 0., high = 1., step = 0.01)
     gamma = trial.suggest_float(name = 'gamma', low = 0., high = 1., step = 0.01)
     lr = trial.suggest_categorical(name = 'lr', choices=[5e-04, 1e-04, 5e-05, 1e-05, 5e-06])
-
+    
     # Training of the model
     model.train()
     optimizer = torch.optim.Adam(model.parameters(), lr = lr)
@@ -262,8 +266,8 @@ def objective(trial) :
     return nrmse
 
 if __name__ == "__main__" :
-    study = optuna.create_study(direction = 'minimize')
-    study.optimize(objective, n_trials = 100, timeout = None )
+    study = optuna.create_study(study_name=study_name, storage=storage_name, load_if_exists=True, direction = 'minimize')
+    study.optimize(objective, n_trials = n_trials, timeout = None )
 
     pruned_trials = study.get_trials(deepcopy=False, states = [TrialState.PRUNED])
     complete_trials = study.get_trials(deepcopy=False, states = [TrialState.COMPLETE])
@@ -280,7 +284,7 @@ if __name__ == "__main__" :
 
     print("  Params: ")
     for key, value in trial.params.items():
-        print("    {}: {}".format(key, value))
+        print("    {key}: {value}".format(key=key, value=value))
     
 
 

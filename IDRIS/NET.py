@@ -651,10 +651,10 @@ class Encode_block_RU(nn.Module):
     """
     def __init__(self, input_channel, output_channel):
         super(Encode_block_RU, self).__init__()
-        self.conv_1 = simple_conv_RU(input_channel, output_channel)
+        self.conv_1 = simple_conv_RU_solobatch(input_channel, output_channel)
         self.res_1 = Residual_block(output_channel)
         self.res_2 = Residual_block(output_channel)
-        self.conv_2 = simple_conv_RU(output_channel, output_channel)
+        self.conv_2 = simple_conv_RU_solobatch(output_channel, output_channel)
         self.down = conv_down(output_channel)
 
     def forward(self, x):
@@ -683,10 +683,10 @@ class Decode_block_RU(nn.Module):
     def __init__(self, input_channel, output_channel):
         super(Decode_block_RU, self).__init__()
         self.up = conv_up(input_channel, output_channel)
-        self.conv_1 = simple_conv_RU(output_channel, output_channel)
+        self.conv_1 = simple_conv_RU_solobatch(output_channel, output_channel)
         self.res_1 = Residual_block(output_channel)
         self.res_2 = Residual_block(output_channel)
-        self.conv_2 = simple_conv_RU(output_channel, output_channel)
+        self.conv_2 = simple_conv_RU_solobatch(output_channel, output_channel)
 
     def forward(self, x, skip):
         r"""Forward method for the decoding block, applying the upsampling convolution and convolutional blocks to the input tensor,
@@ -716,10 +716,10 @@ class Bottleneck_RU(nn.Module):
     """
     def __init__(self, input_channel, output_channel):
         super(Bottleneck_RU, self).__init__()
-        self.conv_1 = simple_conv_RU(input_channel, output_channel)
+        self.conv_1 = simple_conv_RU_solobatch(input_channel, output_channel)
         self.res_1 = Residual_block(output_channel)
         self.res_2 = Residual_block(output_channel)
-        self.conv_2 = simple_conv_RU(output_channel, output_channel)
+        self.conv_2 = simple_conv_RU_solobatch(output_channel, output_channel)
 
     def forward(self, x):
         r"""Forward method for the bottleneck block, applying the convolutional and residual blocks to the input tensor.
