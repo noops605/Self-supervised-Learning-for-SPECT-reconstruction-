@@ -196,7 +196,15 @@ class Sino_Net(nn.Module):
         bp_norm = bp / (self.sens_image + 1e-6)
         bp_norm = (bp_norm - torch.mean(bp_norm))/(torch.var(bp_norm) + 1e-6)
 
+        scaling_factor = 1/(torch.max(torch.abs(bp_norm)) + 1e-6) # to avoid the chekboard effect of the DruNet and to have a more stable training
+
+        bp_norm = bp_norm * scaling_factor
+
         cnn_bp = self.cnn2(bp_norm)
+
+        scaling_factor = 1/(torch.max(torch.abs(cnn_bp)) + 1e-6) # to avoid the chekboard effect of the DruNet and to have a more stable training
+
+        cnn_bp = cnn_bp * scaling_factor
     
 
         return cnn_bp, cnn_sino,
@@ -267,9 +275,14 @@ class Reconstruction():
 
         self.LOSS[name] = {'loss1' : [], 'loss2' : [], 'loss3' : [], 'loss' : []}
         self.NRMSE[name] = []
-        self.CNR[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
-        self.RC[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
-        self.CRC[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
+        if DATA_DIR.endswith("IEC_Exp") :
+            self.CNR[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
+            self.RC[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
+            self.CRC[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
+        else :                                                    # 1 = Liver | 2 = kidney | 3 = colon 
+            self.CNR[name] = {'1' : [], '2' : [], '3' : []}
+            self.RC[name] = {'1' : [], '2' : [], '3' : []}
+            self.CRC[name] = {'1' : [], '2' : [], '3' : []}
 
         self.recon_img.train()
         optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
@@ -304,8 +317,13 @@ class Reconstruction():
                     recon_ep = bp_ep * torch.pi / self.system_matrix.proj_meta.shape[0]
 
                     self.NRMSE[name].append(NRMSE(recon_ep, self.labels, self.src))
-                if DATA_DIR.endswith("IEC_Exp") :  #Those metrics are only usefull with the IEC Exp
+                if DATA_DIR.endswith("IEC_Exp") : 
                     for k in range(4):
+                        self.CNR[name][f'{k+1}'].append(CNR(recon_ep, k + 2, self.labels))
+                        self.RC[name][f'{k+1}'].append(RC(recon_ep, k + 2, self.labels, self.src))
+                        self.CRC[name][f'{k+1}'].append(CRC(recon_ep, k + 2, self.labels, self.src))
+                else : 
+                    for k in range(3):
                         self.CNR[name][f'{k+1}'].append(CNR(recon_ep, k + 2, self.labels))
                         self.RC[name][f'{k+1}'].append(RC(recon_ep, k + 2, self.labels, self.src))
                         self.CRC[name][f'{k+1}'].append(CRC(recon_ep, k + 2, self.labels, self.src))
@@ -317,10 +335,9 @@ class Reconstruction():
         torch.save(self.recon_img.state_dict(), directory / cnn_file)
         torch.save(self.LOSS[name], directory / loss_file)
         torch.save(self.NRMSE[name], directory / nrmse_file)
-        if DATA_DIR.endswith("IEC_Exp") : 
-            torch.save(self.CNR[name], directory / cnr_file)
-            torch.save(self.RC[name], directory / rc_file)
-            torch.save(self.CRC[name], directory / crc_file)
+        torch.save(self.CNR[name], directory / cnr_file)
+        torch.save(self.RC[name], directory / rc_file)
+        torch.save(self.CRC[name], directory / crc_file)
 
         self.apply(file_name)
         end_time = time.perf_counter()
