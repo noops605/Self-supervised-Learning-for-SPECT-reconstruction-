@@ -120,16 +120,16 @@
   "jz": {
     "IEC_EXP" : {
                   "data_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/IEC_Exp",
-                  "models_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
-                  "metric_label" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/labels_4mm.mha",
-                  "metric_source" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/source_4mm.mha",
-                  "output_main" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main"
+                  "models_dir": "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
+                  "metric_label" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/labels_4mm.mha",
+                  "metric_source" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/source_4mm.mha",
+                  "output_main" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main"
     },
       "VP_0" : {  "data_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0",
-                  "models_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
-                  "metric_label" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/reconstruction/labelsVP0.nii.gz",
+                  "models_dir": "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
+                  "metric_label" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/reconstruction/labelsVP0.nii.gz",
                   "metric_source" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0/source.nii.gz",
-                  "output_main" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
+                  "output_main" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
                   "mask_colon" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0/segmentation/mask_colon.nii.gz",
                   "mask_duodenum" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0/sementation/mask_duodenum.nii.gz",
                   "mask_gallbladder" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0/segmentation/mask_gallbladder.nii.gz",
@@ -153,10 +153,10 @@
                   "mask_urinary_bladder" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/0/segmentation/mask_urinary_bladder.nii.gz"
     },
       "VP_1" : {"data_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/1",
-                  "models_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
-                  "metric_label" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/labels_4mm.mha",
-                  "metric_source" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/source_4mm.mha",
-                  "output_main" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
+                  "models_dir": "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
+                  "metric_label" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/labels_4mm.mha",
+                  "metric_source" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/source_4mm.mha",
+                  "output_main" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
                   "mask_colon" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/1/segmentation/mask_colon.nii.gz",
                   "mask_duodenum" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/1/sementation/mask_duodenum.nii.gz",
                   "mask_gallbladder" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/1/segmentation/mask_gallbladder.nii.gz",
@@ -180,10 +180,10 @@
                   "mask_urinary_bladder" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/1/segmentation/mask_urinary_bladder.nii.gz"
     },
       "VP_2" : {"data_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/2",
-                  "models_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
-                  "metric_label" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/labels_4mm.mha",
-                  "metric_source" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/source_4mm.mha",
-                  "output_main" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
+                  "models_dir": "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
+                  "metric_label" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/labels_4mm.mha",
+                  "metric_source" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/source_4mm.mha",
+                  "output_main" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
                   "mask_colon" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/2/segmentation/mask_colon.nii.gz",
                   "mask_duodenum" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/2/sementation/mask_duodenum.nii.gz",
                   "mask_gallbladder" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/2/segmentation/mask_gallbladder.nii.gz",
@@ -207,10 +207,10 @@
                   "mask_urinary_bladder" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/2/segmentation/mask_urinary_bladder.nii.gz"
     },
       "VP_3" : {"data_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/3",
-                  "models_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
-                  "metric_label" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/labels_4mm.mha",
-                  "metric_source" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/source_4mm.mha",
-                  "output_main" : "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
+                  "models_dir": "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
+                  "metric_label" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/labels_4mm.mha",
+                  "metric_source" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/metrics/source_4mm.mha",
+                  "output_main" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
                   "mask_colon" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/3/segmentation/mask_colon.nii.gz",
                   "mask_duodenum" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/3/sementation/mask_duodenum.nii.gz",
                   "mask_gallbladder" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/3/segmentation/mask_gallbladder.nii.gz",
@@ -232,6 +232,12 @@
                   "mask_spleen" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/3/segmentation/mask_spleen.nii.gz",
                   "mask_stomach" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/3/segmentation/mask_stomach.nii.gz",
                   "mask_urinary_bladder" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/3/segmentation/mask_urinary_bladder.nii.gz"
+    },
+      "VP_single_sctivity" : {"data_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/VP_single_activity/train.h5",
+                              "test_dir": "lustre/fsn1/projects/rech/hbu/upf11fz/VP_single_activity/test.h5",
+                              "value_dir": "lustre/fsn1/projects/rech/hbu/upf11fz/VP_single_activity/val.h5",
+                              "models_dir": "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
+                              "output_main" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main"
     }
 }
 }

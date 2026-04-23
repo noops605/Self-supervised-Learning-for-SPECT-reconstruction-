@@ -6,12 +6,10 @@ import SimpleITK as sitk
 import numpy as np
 import os
 import matplotlib.pyplot as plt
-import deepinv
 import pytomography
 import json
 import time
 import nibabel as nib
-from deepinv.loss.loss import Loss
 
 from typing import TYPE_CHECKING, Callable
 
@@ -358,7 +356,7 @@ def main():
     train_parser.add_argument("--sigma_scale", type = int, required= True, help = "Proportion of Gaussian noise of the sinogramm to add to the Net")
     train_parser.add_argument("--name", type = str, required = True, help = "Output file name")
     train_parser.add_argument("--env", type=str, choices=["local","jz"], default="local", required=True, help="What environment whould you like to train on ? -'local' or 'jz'")
-    train_parser.add_argument("--data", type=str, choices = ["IEC_EXP", "VP_0", "VP_1", "VP_2", "VP_3"], required=True, help= "On which Patient whould you like to train on ?")
+    train_parser.add_argument("--data", type=str, choices = ["IEC_EXP", "VP_0", "VP_1", "VP_2", "VP_3", "VP_single_activity"], required=True, help= "On which Patient whould you like to train on ?")
     #train_parser.add_argument("--mask", type=str, choices= [None, "mask_colon", "mask_duodenum", "mask_gallbladder", "mask_kidney_left",
     #                                                       "mask_kidney_right", "mask_lession_0", "mask_lession_1", "mask_lession_2", 
     #                                                      "mask_lession_3", "mask_lession_4", "mask_lession_5", "mask_lession_6" ,
@@ -370,6 +368,11 @@ def main():
     with open("path.json") as f :
         cfg = json.load(f)[args.env][args.data]
     DATA_DIR = cfg["data_dir"]
+    if args.data == "VP_single_activity":
+        global TEST_DIR, VAL_DIR
+        TEST_DIR = cfg["test_dir"]
+        VAL_DIR = cfg["value_dir"]
+
     MODELS_DIR = cfg["models_dir"]
     METRIC_LABEL_DIR = cfg["metric_label"]
     METRIC_SOURCE_DIR = cfg["metric_source"]
