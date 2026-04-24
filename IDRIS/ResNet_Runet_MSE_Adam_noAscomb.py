@@ -12,6 +12,8 @@ import json
 import time
 import h5py
 
+import Metrics_VP
+import Metrics_IEC
 from typing import TYPE_CHECKING, Callable
 
 if TYPE_CHECKING:
@@ -22,6 +24,7 @@ from pytomography.metadata.SPECT import SPECTObjectMeta, SPECTProjMeta
 from pytomography.io.SPECT import dicom
 from pytomography.metadata.SPECT import spect_metadata
 from Metrics_IEC import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
+from Metrics_VP import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
 from self_augmentation import Augmentation
 from matplotlib.widgets import Slider
 from NET import ResNet, ResNet_133
@@ -325,6 +328,7 @@ class Reconstruction():
         self.LOSS[name] = []
         self.NRMSE[name] = []
         if DATA_DIR.endswith("IEC_Exp") :
+
             local_metrics = True
             self.CNR[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
             self.RC[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
@@ -347,33 +351,37 @@ class Reconstruction():
         loss = 0 
         for proj in data:
             for ep in range(epochs):
-                if self.batch_size == 1 : 
-                    rec_fp = Projection_CNN.apply(self.system_matrix, self.recon_img(proj), "forward")
+                if self.batch_size == 1 :
+                    recon = self.recon_img(proj) 
+                    rec_fp = Projection_CNN.apply(self.system_matrix, recon, "forward")
                     loss = loss_fn(rec_fp, proj)
                 else : 
+                    recon = self.recon_img(proj)
                     for k in range(self.batch_size) :
-                        rec_fp = Projection_CNN.apply(self.system_matrix[k], self.recon_img(proj)[k], "forward")
-                        loss += loss_fn(rec_fp,proj[k])
+                        rec_fp = Projection_CNN.apply(self.system_matrix[k], recon[k].squeeze(0), "forward")
+                        loss += loss_fn(rec_fp,proj[k].squeeze(0))
                     loss = loss/self.batch_size
                 
                 self.LOSS[name].append(loss.item())
 
                 with torch.no_grad() :
 
-                    bp_ep = self.recon_img(proj)
-                    recon_ep = bp_ep * torch.pi / self.system_matrix.proj_meta.shape[0]
+                    recon_ep = recon * torch.pi / self.system_matrix.proj_meta.shape[0]
                     self.NRMSE[name].append(NRMSE(recon_ep, self.labels, self.src))
-                if DATA_DIR.endswith("IEC_Exp") : 
-                    for k in range(4):
-                        self.CNR[name][f'{k+1}'].append(CNR(recon_ep, k + 2, self.labels))
-                        self.RC[name][f'{k+1}'].append(RC(recon_ep, k + 2, self.labels, self.src))
-                        self.CRC[name][f'{k+1}'].append(CRC(recon_ep, k + 2, self.labels, self.src))
 
-                elif DATA_DIR.endswith("VP/0") : 
-                    for k in range(3):
-                        self.CNR[name][f'{k+1}'].append(CNR(recon_ep, k + 2, self.labels))
-                        self.RC[name][f'{k+1}'].append(RC(recon_ep, k + 2, self.labels, self.src))
-                        self.CRC[name][f'{k+1}'].append(CRC(recon_ep, k + 2, self.labels, self.src))
+                    if DATA_DIR.endswith("IEC_Exp") : 
+                        f = Metrics_IEC
+                        for k in range(4):
+                            self.CNR[name][f'{k+1}'].append(f.CNR(recon_ep, k + 2, self.labels))
+                            self.RC[name][f'{k+1}'].append(f.RC(recon_ep, k + 2, self.labels, self.src))
+                            self.CRC[name][f'{k+1}'].append(f.CRC(recon_ep, k + 2, self.labels, self.src))
+
+                    elif DATA_DIR.endswith("VP/0") : 
+                        f = Metrics_VP
+                        for k in range(3):
+                            self.CNR[name][f'{k+1}'].append(f.CNR(recon_ep, k + 2, self.labels))
+                            self.RC[name][f'{k+1}'].append(f.RC(recon_ep, k + 2, self.labels, self.src))
+                            self.CRC[name][f'{k+1}'].append(f.CRC(recon_ep, k + 2, self.labels, self.src))
                  
                 loss.backward()
                 optimizer.step()

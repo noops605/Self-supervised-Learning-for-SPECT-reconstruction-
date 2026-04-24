@@ -683,6 +683,7 @@ class Decode_block_RU(nn.Module):
     def __init__(self, input_channel, output_channel):
         super(Decode_block_RU, self).__init__()
         self.up = conv_up(input_channel, output_channel)
+        self.conv_0 = simple_conv_RU_solobatch(input_channel, output_channel)
         self.conv_1 = simple_conv_RU_solobatch(output_channel, output_channel)
         self.res_1 = Residual_block(output_channel)
         self.res_2 = Residual_block(output_channel)
@@ -696,7 +697,7 @@ class Decode_block_RU(nn.Module):
         :param torch.Tensor x: Input tensor to be processed by the Decode_block_RU.
         :param torch.Tensor skip: Skip connection tensor from the encoding path to be added to the output of the upsampling convolution.
         """
-        x = self.up(x)
+        x = self.conv_0(x)
 
         x = up_sample_nearest(x, skip.shape[2:]) + skip
 
