@@ -132,7 +132,7 @@ def init(input_path):
                     object_meta = object_meta,
                     proj_meta = proj_meta)
                 system_matrix.append(sys_matrix)
-        return (system_matrix, (torch.stack(proj, dim=0)).unsqueeze(1)) # proj.shape = (N,1,theta,x,y)
+        return (system_matrix, (torch.stack(proj, dim=0)).unsqueeze(1).to(device)) # proj.shape = (N,1,theta,x,y)
 
 
 
@@ -216,7 +216,7 @@ class Sino_Net(nn.Module):
 
         super(Sino_Net, self).__init__()
         self.sino = proj
-
+        
         if DATA_DIR.endswith('VP_single_activity') : 
             self.batch_size = self.proj.shape(0)
         else : 
@@ -227,7 +227,7 @@ class Sino_Net(nn.Module):
         self.relu = nn.ReLU()
         self.sigma_scale = sigma_scale
         self.physic = physic
-        self.sino_ones = torch.ones(size = (120,128,128) )  #usefull for the normalisation of the data
+        self.sino_ones = torch.ones(size = (120,128,128) ).to(proj.device)  #usefull for the normalisation of the data
         self.sens_image = self.physic.backward(self.sino_ones) #usefull for the normalisation of the data
 
     def forward(self, sino : torch.tensor, physics=None):
@@ -321,10 +321,21 @@ class Reconstruction():
                 return
 
         self.LOSS[name] = []
-        self.NRMSE[name] = []
-        self.CNR[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
-        self.RC[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
-        self.CRC[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
+        if DATA_DIR.endswith("IEC_Exp") :
+            local_metrics = True
+            self.CNR[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
+            self.RC[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
+            self.CRC[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
+
+        elif DATA_DIR.enswith('VP/0') :   
+            local_metrics = True                                                 # 1 = Liver | 2 = kidney | 3 = colon 
+            self.CNR[name] = {'1' : [], '2' : [], '3' : []}
+            self.RC[name] = {'1' : [], '2' : [], '3' : []}
+            self.CRC[name] = {'1' : [], '2' : [], '3' : []}
+        
+        else : 
+            local_metrics = False
+        
 
         self.recon_img.train()
         optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
@@ -345,8 +356,14 @@ class Reconstruction():
                     recon_ep = bp_ep * torch.pi / self.system_matrix.proj_meta.shape[0]
 
                     self.NRMSE[name].append(NRMSE(recon_ep, self.labels, self.src))
-                if DATA_DIR.endswith("IEC_Exp") :  #Those metrics are only usefull with the IEC Exp
+                if DATA_DIR.endswith("IEC_Exp") : 
                     for k in range(4):
+                        self.CNR[name][f'{k+1}'].append(CNR(recon_ep, k + 2, self.labels))
+                        self.RC[name][f'{k+1}'].append(RC(recon_ep, k + 2, self.labels, self.src))
+                        self.CRC[name][f'{k+1}'].append(CRC(recon_ep, k + 2, self.labels, self.src))
+
+                elif DATA_DIR.enswith("VP/0") : 
+                    for k in range(3):
                         self.CNR[name][f'{k+1}'].append(CNR(recon_ep, k + 2, self.labels))
                         self.RC[name][f'{k+1}'].append(RC(recon_ep, k + 2, self.labels, self.src))
                         self.CRC[name][f'{k+1}'].append(CRC(recon_ep, k + 2, self.labels, self.src))
@@ -358,7 +375,9 @@ class Reconstruction():
         torch.save(self.recon_img.state_dict(), directory / cnn_file)
         torch.save(self.LOSS[name], directory / loss_file)
         torch.save(self.NRMSE[name], directory / nrmse_file)
-        if DATA_DIR.endswith("IEC_Exp") : 
+
+        if local_metrics : 
+
             torch.save(self.CNR[name], directory / cnr_file)
             torch.save(self.RC[name], directory / rc_file)
             torch.save(self.CRC[name], directory / crc_file)
