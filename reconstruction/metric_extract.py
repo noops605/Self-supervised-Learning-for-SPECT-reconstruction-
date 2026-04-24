@@ -7,10 +7,10 @@ import matplotlib.pyplot as plt
 import h5py
 from pathlib import Path
 
-filename = "/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/train.h5"
+filename = "/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/test.h5"
 with h5py.File(filename, "r") as f :
-    print(f["patient_0"]['proj'][:5, :5, :5])
-    print(f["patient_0"]['RM'].shape)
+    print(f.keys())
+    print(f["patient_0"].keys())
 
 #stopping the code here, just to check if the h5 file is correctly read and to see its content.
 sys.exit()
