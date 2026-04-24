@@ -323,6 +323,7 @@ class Reconstruction():
                 return
 
         self.LOSS[name] = []
+        self.NRMSE[name] = []
         if DATA_DIR.endswith("IEC_Exp") :
             local_metrics = True
             self.CNR[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
@@ -346,12 +347,13 @@ class Reconstruction():
         loss = 0 
         for proj in data:
             for ep in range(epochs):
-                rec_fp = Projection_CNN.apply(self.system_matrix, self.recon_img(proj), "forward")
                 if self.batch_size == 1 : 
+                    rec_fp = Projection_CNN.apply(self.system_matrix, self.recon_img(proj), "forward")
                     loss = loss_fn(rec_fp, proj)
                 else : 
                     for k in range(self.batch_size) :
-                        loss += loss_fn(rec_fp[k],proj[k])
+                        rec_fp = Projection_CNN.apply(self.system_matrix[k], self.recon_img(proj)[k], "forward")
+                        loss += loss_fn(rec_fp,proj[k])
                     loss = loss/self.batch_size
                 
                 self.LOSS[name].append(loss.item())
@@ -360,7 +362,6 @@ class Reconstruction():
 
                     bp_ep = self.recon_img(proj)
                     recon_ep = bp_ep * torch.pi / self.system_matrix.proj_meta.shape[0]
-
                     self.NRMSE[name].append(NRMSE(recon_ep, self.labels, self.src))
                 if DATA_DIR.endswith("IEC_Exp") : 
                     for k in range(4):
