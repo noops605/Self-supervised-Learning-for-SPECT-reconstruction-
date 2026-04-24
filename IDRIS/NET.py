@@ -740,7 +740,7 @@ class RUNet(nn.Module):
     def __init__(self, input_channels = 1, batch_size = 1):
         super(RUNet, self).__init__()
 
-        self.input_channles = input_channels
+        self.input_channels = input_channels
         self.batch_size = batch_size
 
         self.enc1 = Encode_block_RU(1, 16)
@@ -762,7 +762,7 @@ class RUNet(nn.Module):
 
         :param torch.Tensor x: Input tensor to be processed by the RUNet.
         """
-        if self.input_canals == 1 and self.batch_size == 1 : 
+        if self.input_channels == 1 and self.batch_size == 1 : 
             x, skip1 = self.enc1(x.unsqueeze(0).unsqueeze(0))
         elif self.batch_size == 1 : 
             x, skip1 = self.enc1(x.unsqueeze(0))
@@ -783,7 +783,7 @@ class RUNet(nn.Module):
             output = output.squeeze(0).squeeze(0)
         else: 
             output = output.squeeze(1)
-            
+
         return output
     
 class Encode_block_RU2(nn.Module):
