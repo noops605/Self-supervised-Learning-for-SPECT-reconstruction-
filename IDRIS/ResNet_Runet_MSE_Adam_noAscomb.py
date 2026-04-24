@@ -132,7 +132,7 @@ def init(input_path):
                     object_meta = object_meta,
                     proj_meta = proj_meta)
                 system_matrix.append(sys_matrix)
-        return (system_matrix, proj)
+        return (system_matrix, (torch.stack(proj, dim=0)).unsqueeze(1)) # proj.shape = (N,1,theta,x,y)
 
 
 
@@ -171,7 +171,7 @@ def init(input_path):
             proj2proj_transforms = [],                                      # use system_matrix.forward/system_matrix.backward to do Ax/A^Ty
             object_meta = object_meta,
             proj_meta = proj_meta)
-        return (system_matrix, (torch.stack(proj, dim=0)).unsqueeze(1)) # proj.shape = (N,1,theta,x,y)
+        return (system_matrix, proj)
 
 class Projection_CNN(torch.autograd.Function):
     r"""Redefine the projection operation for use in a CNN. It enables the autograd functionality for the projection operation."""
@@ -276,12 +276,12 @@ class Reconstruction():
 
         if DATA_DIR.endswith("VP_single_activity") :
             self.labels = None
+            self.src = None
+    
         else :
             self.labels = load_mha_as_torch(METRIC_LABEL_DIR, self.device)
+            self.src = load_mha_as_torch(METRIC_SOURCE_DIR, self.device)
 
-        self.src = load_mha_as_torch(METRIC_SOURCE_DIR, self.device)
-
-        self.increase = Augmentation(self.proj, self.system_matrix, self.device)
     
     def train(self, epochs, sigma_scale, directory, file_name) : 
 
