@@ -275,10 +275,12 @@ class Reconstruction():
         self.CRC = {}
 
         if DATA_DIR.endswith("VP_single_activity") :
+            self.batch_size = self.proj.shape(0)
             self.labels = None
             self.src = None
     
         else :
+            self.batch_size = 1
             self.labels = load_mha_as_torch(METRIC_LABEL_DIR, self.device)
             self.src = load_mha_as_torch(METRIC_SOURCE_DIR, self.device)
 
@@ -327,7 +329,7 @@ class Reconstruction():
             self.RC[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
             self.CRC[name] = {'1' : [], '2' : [], '3' : [], '4' : []}
 
-        elif DATA_DIR.enswith('VP/0') :   
+        elif DATA_DIR.endswith('VP/0') :   
             local_metrics = True                                                 # 1 = Liver | 2 = kidney | 3 = colon 
             self.CNR[name] = {'1' : [], '2' : [], '3' : []}
             self.RC[name] = {'1' : [], '2' : [], '3' : []}
@@ -341,12 +343,16 @@ class Reconstruction():
         optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
         data = [self.proj]
         loss_fn = torch.nn.MSELoss()
-
+        loss = 0 
         for proj in data:
             for ep in range(epochs):
                 rec_fp = Projection_CNN.apply(self.system_matrix, self.recon_img(proj), "forward")
-
-                loss = loss_fn(rec_fp, proj)
+                if self.batch_size == 1 : 
+                    loss = loss_fn(rec_fp, proj)
+                else : 
+                    for k in range(self.batch_size) :
+                        loss += loss_fn(rec_fp[k],proj[k])
+                    loss = loss/self.batch_size
                 
                 self.LOSS[name].append(loss.item())
 
@@ -362,7 +368,7 @@ class Reconstruction():
                         self.RC[name][f'{k+1}'].append(RC(recon_ep, k + 2, self.labels, self.src))
                         self.CRC[name][f'{k+1}'].append(CRC(recon_ep, k + 2, self.labels, self.src))
 
-                elif DATA_DIR.enswith("VP/0") : 
+                elif DATA_DIR.endswith("VP/0") : 
                     for k in range(3):
                         self.CNR[name][f'{k+1}'].append(CNR(recon_ep, k + 2, self.labels))
                         self.RC[name][f'{k+1}'].append(RC(recon_ep, k + 2, self.labels, self.src))
