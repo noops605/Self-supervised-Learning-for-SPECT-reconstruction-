@@ -737,8 +737,11 @@ class Bottleneck_RU(nn.Module):
 class RUNet(nn.Module):
     r"""RUNet architecture with 4 levels of encoding and decoding. The number of channels goes from 16 in the first level to 128 in the bottleneck.
     """
-    def __init__(self):
+    def __init__(self, input_channels = 1, batch_size = 1):
         super(RUNet, self).__init__()
+
+        self.input_channles = input_channels
+        self.batch_size = batch_size
 
         self.enc1 = Encode_block_RU(1, 16)
         self.enc2 = Encode_block_RU(16, 32)
@@ -759,7 +762,13 @@ class RUNet(nn.Module):
 
         :param torch.Tensor x: Input tensor to be processed by the RUNet.
         """
-        x, skip1 = self.enc1(x.unsqueeze(0).unsqueeze(0))
+        if self.input_canals == 1 and self.batch_size == 1 : 
+            x, skip1 = self.enc1(x.unsqueeze(0).unsqueeze(0))
+        elif self.batch_size == 1 : 
+            x, skip1 = self.enc1(x.unsqueeze(0))
+        else :
+            x, skip1 = self.enc1(x)
+
         x, skip2 = self.enc2(x)
         x, skip3 = self.enc3(x)
 
@@ -770,8 +779,12 @@ class RUNet(nn.Module):
         x = self.dec1(x, skip1)
 
         output = self.final(x)
-
-        return output.squeeze(0).squeeze(0)
+        if self.batch_size == 1 : 
+            output = output.squeeze(0).squeeze(0)
+        else: 
+            output = output.squeeze(1)
+            
+        return output
     
 class Encode_block_RU2(nn.Module):
     r"""Encoding block for the RUNet architecture, consisting of a simple convolutional block followed by three residual blocks 

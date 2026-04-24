@@ -7,9 +7,10 @@ import numpy as np
 import os
 import matplotlib.pyplot as plt
 import pytomography
+import deepinv
 import json
 import time
-import nibabel as nib
+import h5py
 
 from typing import TYPE_CHECKING, Callable
 
@@ -23,7 +24,7 @@ from pytomography.metadata.SPECT import spect_metadata
 from Metrics_IEC import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
 from self_augmentation import Augmentation
 from matplotlib.widgets import Slider
-from NET import ResNet_133
+from NET import ResNet, ResNet_133
 from NET import RUNet
 from sure4SPECT import SurePGLoss
 from SPECTphysic import SPECTphysics
@@ -77,7 +78,6 @@ def init(input_path):
         object_meta, proj_meta = dicom.get_metadata(file_NM, index_peak=index_peak)
         att_transform = SPECTAttenuationTransform(filepath=files_CT)
         att_transform.configure(object_meta, proj_meta)
-        print(att_transform)
 
         psf_meta = dicom.get_psfmeta_from_scanner_params('SY-ME', energy_keV=208, intrinsic_resolution=0.38)
         psf_meta.sigma_fit_params = [np.float64(0.035363042582603), np.float64(0.11684338873367237), np.float64(0)] # This is the parameter use in generation, 
@@ -94,7 +94,49 @@ def init(input_path):
             proj_meta = proj_meta)
         return (system_matrix, proj)
             
-            
+    elif str(input_path).endswith("VP_single_activity") :
+
+        im_spacing = (0.47951998710631993, 0.47951998710631993, 0.47951998710631993)
+        im_size = (128, 128, 128)
+        proj_spacing = (0.47951998710631993, 0.47951998710631993)
+        proj_size = (128, 128)
+        n_angles = 120
+        radii = 28
+        proj = []
+        system_matrix = []
+
+        with h5py.File(input_path, "r") as f :
+            for patient in f.keys() :
+                proj.append(torch.from_numpy(f[patient]['proj']))
+                
+                attmap = torch.from_numpy(f[patient]['attmap'])
+
+                #Define metadata and transforms
+                object_meta = SPECTObjectMeta(dr = im_spacing, shape=im_size)
+                proj_meta = SPECTProjMeta(projection_shape= proj_size, dr= proj_spacing, angles= np.linspace(0, 360, n_angles, endpoint=False).tolist(), radii=[radii] * n_angles)
+
+                attenuation_transform = SPECTAttenuationTransform(attmap)
+                psf_meta = dicom.get_psfmeta_from_scanner_params('SY-ME', energy_keV=208, intrinsic_resolution=0.38)
+                attenuation_transform = SPECTAttenuationTransform(attmap)
+                psf_meta = dicom.get_psfmeta_from_scanner_params('SY-ME', energy_keV=208, intrinsic_resolution=0.38)
+                psf_meta.sigma_fit_params = [np.float64(0.03235363042582603), np.float64(0.11684338873367237), np.float64(0)] # This is the parameter use in generation, 
+                                                                                                                    # based on experimental mesurement on the 
+                                                                                                                    # spect system used for the experimental 
+                                                                                                                    # IEC aquisition.
+                psf_transform = SPECTPSFTransform(psf_meta)
+
+                # System matrix
+                sys_matrix = SPECTSystemMatrix(
+                    obj2obj_transforms = [attenuation_transform, psf_transform],    # Just remove transform if you doesn't want to reconstruct with att/psf modeling
+                    proj2proj_transforms = [],                                      # use system_matrix.forward/system_matrix.backward to do Ax/A^Ty
+                    object_meta = object_meta,
+                    proj_meta = proj_meta)
+                system_matrix.append(sys_matrix)
+        return (system_matrix, proj)
+
+
+
+
     else :
         im_spacing = (0.47951998710631993, 0.47951998710631993, 0.47951998710631993)
         im_size = (128, 128, 128)
@@ -129,7 +171,7 @@ def init(input_path):
             proj2proj_transforms = [],                                      # use system_matrix.forward/system_matrix.backward to do Ax/A^Ty
             object_meta = object_meta,
             proj_meta = proj_meta)
-        return (system_matrix, proj)
+        return (system_matrix, (torch.stack(proj, dim=0)).unsqueeze(1)) # proj.shape = (N,1,theta,x,y)
 
 class Projection_CNN(torch.autograd.Function):
     r"""Redefine the projection operation for use in a CNN. It enables the autograd functionality for the projection operation."""
@@ -170,15 +212,22 @@ class Projection_CNN(torch.autograd.Function):
     
 class Sino_Net(nn.Module):
     r"""Define the CNN Net and a ramp filter in order to denoise the Poisson noise directly from the Sinogramm"""
-    def __init__(self, sino, sigma_scale,physic):
+    def __init__(self, proj, sigma_scale,physic):
+
         super(Sino_Net, self).__init__()
-        self.cnn = ResNet_133()
-        self.cnn2 = RUNet()
+        self.sino = proj
+
+        if DATA_DIR.endswith('VP_single_activity') : 
+            self.batch_size = self.proj.shape(0)
+        else : 
+            self.batch_size = 1
+
+        self.cnn = ResNet(batch_size=self.batch_size)
+        self.cnn2 = RUNet(batch_size=self.batch_size)
         self.relu = nn.ReLU()
-        self.sino = sino
         self.sigma_scale = sigma_scale
         self.physic = physic
-        self.sino_ones = torch.ones_like(sino)  #usefull for the normalisation of the data
+        self.sino_ones = torch.ones(size = (120,128,128) )  #usefull for the normalisation of the data
         self.sens_image = self.physic.backward(self.sino_ones) #usefull for the normalisation of the data
 
     def forward(self, sino : torch.tensor, physics=None):
@@ -186,14 +235,20 @@ class Sino_Net(nn.Module):
 
         cnn_input = sino
 
-        cnn_sino = self.cnn(cnn_input)
+        cnn_sino = self.cnn(cnn_input) 
 
-        filtred_sino = torch.abs(cnn_sino)
-
-        bp = Projection_CNN.apply(self.physic, filtred_sino, "backward")
-
-        bp_norm = bp / (self.sens_image + 1e-6)
-        bp_norm = (bp_norm - torch.mean(bp_norm))/(torch.var(bp_norm) + 1e-6)
+        if DATA_DIR.endswith('VP_single_activity'):
+            for batch in range(self.batch_size) : 
+                L_bp = []
+                bp = (Projection_CNN.apply(self.physic, cnn_sino[batch], "backward"))
+                bp_norm = bp / (self.sens_image + 1e-6)
+                bp_norm = (bp_norm - torch.mean(bp_norm))/(torch.var(bp_norm) + 1e-6)
+                L_bp.append(bp_norm)
+            bp_norm = torch.stack(L_bp,dim=0).unsqueeze(1)
+        else :
+            bp = Projection_CNN.apply(self.physic, cnn_sino, "backward")
+            bp_norm = bp / (self.sens_image + 1e-6)
+            bp_norm = (bp_norm - torch.mean(bp_norm))/(torch.var(bp_norm) + 1e-6)
 
         cnn_bp = self.cnn2(bp_norm)
     
@@ -206,7 +261,6 @@ class Reconstruction():
         self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         self.input_path = Path(DATA_DIR)
         self.output_path = Path(MODELS_DIR)
-
         self.system_matrix, self.proj = init(self.input_path)
         self.proj = self.proj.to(self.device)
 
@@ -220,7 +274,11 @@ class Reconstruction():
         self.RC = {}
         self.CRC = {}
 
-        self.labels = load_mha_as_torch(METRIC_LABEL_DIR, self.device)
+        if DATA_DIR.endswith("VP_single_activity") :
+            self.labels = None
+        else :
+            self.labels = load_mha_as_torch(METRIC_LABEL_DIR, self.device)
+
         self.src = load_mha_as_torch(METRIC_SOURCE_DIR, self.device)
 
         self.increase = Augmentation(self.proj, self.system_matrix, self.device)

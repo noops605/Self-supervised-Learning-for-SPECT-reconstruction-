@@ -1,8 +1,21 @@
 import pickle
 import json
+import sys
 import torch
 import numpy as np
 import matplotlib.pyplot as plt
+import h5py
+from pathlib import Path
+
+filename = "/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/train.h5"
+with h5py.File(filename, "r") as f :
+    print(f["patient_0"]['proj'][:5, :5, :5])
+    print(f["patient_0"]['RM'].shape)
+
+#stopping the code here, just to check if the h5 file is correctly read and to see its content.
+sys.exit()
+
+
 
 L = np.array([4.2, 9.2, 20.6, 44.6, 92, 212.2])
 data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_ResNet3D_Runet_MSE_350_IEC_Exp.pth", map_location='cpu')
