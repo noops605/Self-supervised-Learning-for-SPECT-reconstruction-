@@ -709,7 +709,7 @@ class Decode_block_RU(nn.Module):
         """
         x = self.conv_0(x)
 
-        x = up_sample_lanczos(x, skip.shape[2:]) + skip
+        x = up_sample(x, skip.shape[2:]) + skip
 
         x = self.conv_1(x)
         x = self.res_1(x)
