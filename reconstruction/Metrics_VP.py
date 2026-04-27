@@ -30,23 +30,23 @@ def rescale(recon, labels, src):
     :param torch.Tensor labels: labels of the image.
     :param torch.Tensor src: source image.
     """
-    bg_mask = labels == 2
+    bg_mask = labels == 1
 
     scale = src[bg_mask].mean() / recon[bg_mask].mean()
     recon_scale = recon * scale
 
     return recon_scale
 
-def CNR(recon, sphere_label, labels):
+def CNR(recon, organ_label, labels):
     r"""Compute the Contrast-to-Noise Ratio (CNR) of a reconstructed image depending on the sphere label chosen.
     Returns the CNR value.
 
     :param torch.Tensor recon: reconstructed image.
-    :param int sphere_label: label of the sphere in the image.
+    :param int organ_label: label of the organ in the image.
     :param torch.Tensor labels: labels of the image.
     """
     bg = recon[labels == 1]
-    sp = recon[labels == sphere_label]
+    sp = recon[labels == organ_label]
 
     mean_bg = bg.mean()
     std_bg = bg.std()
@@ -73,41 +73,41 @@ def NRMSE(recon, labels, src):
 
     return nrmse.item()
 
-def RC(recon, sphere_label, labels, src):
-    r"""Compute the Recovery Coefficient (RC) of the reconstructed image depending on the sphere label chosen.
-    Returns the RC value for the sphere.
+def RC(recon, organ_label, labels, src):
+    r"""Compute the Recovery Coefficient (RC) of the reconstructed image depending on the organ label chosen.
+    Returns the RC value for the organ.
 
     :param torch.Tensor recon: reconstructed image.
-    :param int sphere_label: label of the sphere in the image.
+    :param int organ_label: label of the organ in the image.
     :param torch.Tensor labels: labels of the image.
     :param torch.Tensor src: source image.
     """
     recon_scale = rescale(recon, labels, src)
-    mean_rec = recon_scale[labels == sphere_label].mean()
-    mean_src = src[labels == sphere_label].mean()
+    mean_rec = recon_scale[labels == organ_label].mean()
+    mean_src = src[labels == organ_label].mean()
 
     rc = mean_rec / (mean_src + 1e-08)
 
     return rc.item()
 
-def CRC(recon, sphere_label, labels, src):
-    r"""Compute the Contrast Recovery Coefficient (CRC) of a reconstructed image depending on the sphere label chosen.
-    Returns the CRC value for the sphere.
+def CRC(recon, organ_label, labels, src):
+    r"""Compute the Contrast Recovery Coefficient (CRC) of a reconstructed image depending on the organ label chosen.
+    Returns the CRC value for the organ.
 
     :param torch.Tensor recon: reconstructed image.
-    :param int sphere_label: label of the sphere in the image.
+    :param int organ_label: label of the organ in the image.
     :param torch.Tensor labels: labels of the image.
     :param torch.Tensor src: source image.
     """
     recon = rescale(recon, labels, src)
     bg = recon[labels == 1]
-    sp = recon[labels == sphere_label]
+    sp = recon[labels == organ_label]
 
     mean_bg = bg.mean()
     mean_sp = sp.mean()
 
     bg_src = src[labels == 1]
-    sp_src = src[labels == sphere_label]
+    sp_src = src[labels == organ_label]
 
     mean_bg_src = bg_src.mean()
     mean_sp_src = sp_src.mean()

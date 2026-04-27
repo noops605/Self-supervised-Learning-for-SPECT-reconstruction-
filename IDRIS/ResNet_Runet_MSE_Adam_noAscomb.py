@@ -367,9 +367,9 @@ class Reconstruction():
                 with torch.no_grad() :
 
                     recon_ep = recon * torch.pi / self.system_matrix.proj_meta.shape[0]
-                    self.NRMSE[name].append(NRMSE(recon_ep, self.labels, self.src))
 
                     if DATA_DIR.endswith("IEC_Exp") : 
+                        self.NRMSE[name].append(NRMSE(recon_ep, self.labels, self.src))
                         f = Metrics_IEC
                         for k in range(4):
                             self.CNR[name][f'{k+1}'].append(f.CNR(recon_ep, k + 2, self.labels))
@@ -377,11 +377,14 @@ class Reconstruction():
                             self.CRC[name][f'{k+1}'].append(f.CRC(recon_ep, k + 2, self.labels, self.src))
 
                     elif DATA_DIR.endswith("VP/0") : 
+                        self.NRMSE[name].append(NRMSE(recon_ep, self.labels, self.src))
                         f = Metrics_VP
                         for k in range(3):
                             self.CNR[name][f'{k+1}'].append(f.CNR(recon_ep, k + 2, self.labels))
                             self.RC[name][f'{k+1}'].append(f.RC(recon_ep, k + 2, self.labels, self.src))
                             self.CRC[name][f'{k+1}'].append(f.CRC(recon_ep, k + 2, self.labels, self.src))
+                    #elif DATA_DIR.endswith('VP_single_activity') :
+
                  
                 loss.backward()
                 optimizer.step()
@@ -405,27 +408,44 @@ class Reconstruction():
             
             :param name: name of the output file
             """
-            
             self.recon_img.eval()
-
             with torch.no_grad():
+                if DATA_DIR.endswith("VP_single_activity") :
+                    k = -1
+                    with h5py.File(TEST_DIR, "r") as f :
+
+                        for patient in f.keys() : 
+
+
+                            #saving the direct reconstruction into a dedicated folder
+                            k += 1
+                            recon = self.recon_img(self.proj)[k].squeeze(0) * torch.pi / self.system_matrix[k].proj_meta.shape[0]
+                            out = patient + ".nii.gz"
+                            save_image(Path("apply_img/direct_recon")/out, recon)
+
+
+                            #saving the overfitted reconstruction into a dedicated folder
+                            cloned = Sino_Net(self.proj, self.sigma_scale, self.system_matrix).to(self.device)
+                            cloned.load_state_dict(self.recon_img.state_dict())
+                            cloned.train()
+
+
+                            #overtfiting training loop
+                            for m in range (5) : 
+                                optimizer = torch.optim.Adam(cloned.parameters(), lr=1e-04)
+                                loss_fn = torch.nn.MSELoss()
+                                cloned_fp = Projection_CNN.apply(self.system_matrix[k], cloned[k].squeeze(0), "forward")
+                                loss = loss_fn(cloned_fp,self.proj[k].squeeze(0))
+                                loss.backward()
+                                optimizer.step()
+                                optimizer.zero_grad()
+                            recon_overfitted = cloned[k].squeeze(0) * torch.pi / self.system_matrix[k].proj_meta.shape[0]
+                            save_image(Path("apply_img/overfitted_recon")/ patient + ".nii.gz", recon_overfitted)
+                        return
+
                 # sino = self.fbpnet(self.proj)
                 filtred_bp = self.recon_img(self.proj)
                 recon = filtred_bp * torch.pi / self.system_matrix.proj_meta.shape[0]
-                #Save the recon image with all the mask if we are in the VP case
-                if MASK_DIR is not None :
-                    L_mask = ["mask_colon", "mask_duodenum", "mask_gallbladder", "mask_kidney_left",
-                              "mask_kidney_right", "mask_lesion_0", "mask_lesion_1", "mask_lesion_2",
-                                "mask_lesion_3", "mask_lesion_4", "mask_lesion_5", "mask_lesion_6",
-                                "mask_lesion_7", "mask_lesion_8", "mask_lesion_9", "mask_liver", "mask_pancreas",
-                                  "mask_small_bowel","mask_spleen", "mask_stomach", "mask_urinary_bladder"]
-                    #for mask in L_mask : 
-                     #   mask_np = nib.load(str(DATA_DIR + "/segmentation/" + mask + ".nii.gz")).get_fdata()
-                      #  mask_tensor = torch.tensor(mask_np, device = self.device, dtype = torch.float32)
-                       # recon_mask = recon * (mask_tensor == 1)
-                        #save_image(Path("apply_img")/(name + "_" + mask + ".nii.gz"), recon_mask)
- 
-
                 out = name + ".nii.gz"
 
 

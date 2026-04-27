@@ -198,13 +198,13 @@ class Sino_Net(nn.Module):
 
         scaling_factor = 1/(torch.max(torch.abs(bp_norm)) + 1e-6) # to avoid the chekboard effect of the DruNet and to have a more stable training
 
-        bp_norm = bp_norm * scaling_factor
+        #bp_norm = bp_norm * scaling_factor
 
         cnn_bp = self.cnn2(bp_norm)
 
         scaling_factor = 1/(torch.max(torch.abs(cnn_bp)) + 1e-6) # to avoid the chekboard effect of the DruNet and to have a more stable training
 
-        cnn_bp = cnn_bp * scaling_factor
+        #cnn_bp = cnn_bp * scaling_factor
     
 
         return cnn_bp, cnn_sino,
@@ -237,7 +237,7 @@ class Reconstruction():
     def train(self, epochs, alpha, beta, gamma, directory, file_name) : 
 
         loss_name = 'MSE'
-        self.cnn1 = ResNet_133()
+        self.cnn1 = RUNet()
         self.cnn2 = RUNet()
         self.recon_img = Sino_Net(self.proj, self.system_matrix).to(self.device)
         self.alpha = alpha

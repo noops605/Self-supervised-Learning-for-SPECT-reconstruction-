@@ -7,123 +7,92 @@ import matplotlib.pyplot as plt
 import h5py
 from pathlib import Path
 
-filename = "/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/test.h5"
-with h5py.File(filename, "r") as f :
-    print(f.keys())
-    print(f["patient_0"].keys())
-
-#stopping the code here, just to check if the h5 file is correctly read and to see its content.
-sys.exit()
 
 
-
-L = np.array([4.2, 9.2, 20.6, 44.6, 92, 212.2])
-data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_ResNet3D_Runet_MSE_350_IEC_Exp.pth", map_location='cpu')
-data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.pth", map_location='cpu')
-osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_Osem.pth", map_location='cpu')
+L = np.array(['Liver', 'Kidney', 'Colon'])
+data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/crc_Runet_Runet_MSE_400_VP0_neighboor_noTranspose.pth", map_location='cpu')
+#data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.pth", map_location='cpu')
+osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/crc_OsemVP0.pth", map_location='cpu')
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~CRC Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 
-L1 = np.array([0, 0, data['4'][349], data['3'][349], data['2'][349], data['1'][349]])
-L2 = np.array([0, 0, data2['4'][349], data2['3'][399], data2['2'][399], data2['1'][399]])
-Losem = np.array([0, 0, osem['4'][0], osem['3'][0], osem['2'][0], osem['1'][0]])
-
-# coeffs
-coeffs1 = [[(L1[k]-L1[k+1])/(L[k]-L[k+1]),
-            L1[k] - L[k]*(L1[k]-L1[k+1])/(L[k]-L[k+1])]
-           for k in range(len(L)-1)]
-
-coeffs2 = [[(L2[k]-L2[k+1])/(L[k]-L[k+1]),
-            L2[k] - L[k]*(L2[k]-L2[k+1])/(L[k]-L[k+1])]
-           for k in range(len(L)-1)]
-
-coeffsosem = [[(Losem[k]-Losem[k+1])/(L[k]-L[k+1]),
-            Losem[k] - L[k]*(Losem[k]-Losem[k+1])/(L[k]-L[k+1])]
-           for k in range(len(L)-1)]
-
-lin_L = np.linspace(0, max(L), int(max(L)*10))
-
-plt.figure(figsize=(10, 5))
+L1 = np.array([data['1'][399], data['2'][399], data['3'][399]])
+#L2 = np.array([0, 0, data2['4'][349], data2['3'][399], data2['2'][399], data2['1'][399]])
+Losem = np.array([osem['1'][0], osem['2'][0], osem['3'][0]])
 
 # scatter
-plt.scatter(L, L2, label='CRC ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color='b')
-plt.scatter(L, L1, label='CRC ResNet3D Runet MSE 350', color='r')
-plt.scatter(L, Losem, label='CRC Osem', color='g')
+#plt.scatter(L, L2, label='CRC ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color='b')
 
-# segments
-for k in range(len(L)-1):
+plt.figure(figsize=(8, 5))
 
-    start = int(L[k]*10)
-    end = int(L[k+1]*10)
+plt.scatter(L, L1, label='CRC DoubleRunet_MSE_400_neighboor_noTranspose', color='red')
+plt.scatter(L, Losem, label='CRC Osem', color='blue')
 
-    x_seg = lin_L[start:end]
-
-    y1 = coeffs1[k][0]*x_seg + coeffs1[k][1]
-    y2 = coeffs2[k][0]*x_seg + coeffs2[k][1]
-    yosem = coeffsosem[k][0]*x_seg + coeffsosem[k][1]
-
-    plt.plot(x_seg, y2, color='b')
-    plt.plot(x_seg, y1, color='r')
-    plt.plot(x_seg, yosem, color='g')
-
-plt.xlabel('Volume')
+plt.xlabel('Organ')
 plt.ylabel('CRC Value')
-plt.title('CRC Value vs Volume')
-plt.xticks(L)
-plt.legend()
-plt.grid()
-plt.show()
 
+ymin, ymax = plt.ylim()
+step = 0.005
+plt.yticks(np.arange(0.9, 1.2, 10*step))
+plt.gca().set_yticks(np.arange(0.9, 1.2, step), minor=True)
+
+plt.grid(which = 'major',axis='y', linestyle='-', alpha=0.7)
+plt.grid(which = 'minor',axis='y', linestyle='--', alpha=0.3)
+
+plt.legend()
+
+plt.tight_layout()
+plt.show()
 
 #----------------------------------------------------------------------------------------------------------------------------------------------#
 
 
-data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/cnr_ResNet3D_Runet_MSE_350_IEC_Exp.pth", map_location='cpu')
+data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/cnr_Runet_Runet_MSE_400_VP0_neighboor_noTranspose.pth", map_location='cpu')
 data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/cnr_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.pth", map_location='cpu')
-osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/cnr_Osem.pth", map_location='cpu')
+osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/cnr_OsemVP0.pth", map_location='cpu')
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~CNR Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+#start the data at the second element to ignore the value for the first two iterations where the metric is not significative
 
-sphere1_1 = np.array(data['1'])
-sphere1_2 = np.array(data['2'])
-sphere1_3 = np.array(data['3'])
-sphere1_4 = np.array(data['4'])
+start = 10 
+liver = np.array(data['1'][start:])
+kidney = np.array(data['2'][start:])
+colon = np.array(data['3'][start:])
 
-sphere2_1 = np.array(data2['1'])
-sphere2_2 = np.array(data2['2'])
-sphere2_3 = np.array(data2['3'])
-sphere2_4 = np.array(data2['4'])
+#sphere2_1 = np.array(data2['1'])
+#sphere2_2 = np.array(data2['2'])
+#sphere2_3 = np.array(data2['3'])
+#sphere2_4 = np.array(data2['4'])
 
-derive1_1 = np.gradient(sphere1_1)
-derive1_2 = np.gradient(sphere1_2)
-derive1_3 = np.gradient(sphere1_3)
-derive1_4 = np.gradient(sphere1_4)
+derive1_1 = np.gradient(liver)
+derive1_2 = np.gradient(kidney)
+derive1_3 = np.gradient(colon)
 
-derive2_1 = np.gradient(sphere2_1)
-derive2_2 = np.gradient(sphere2_2)
-derive2_3 = np.gradient(sphere2_3)
-derive2_4 = np.gradient(sphere2_4)
+sigma = 0.3
+
+
+#derive2_1 = np.gradient(sphere2_1)
+#derive2_2 = np.gradient(sphere2_2)
+#derive2_3 = np.gradient(sphere2_3)
+#derive2_4 = np.gradient(sphere2_4)
 
 plt.figure(figsize=(20, 10))
 plt.subplot(2,2,1)
-plt.plot(derive1_1, label='ResNet3D Runet MSE 350 Sphere 1', color = 'r')
-plt.plot(derive2_1, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
-plt.xlabel('Sphere 1')
+plt.plot(np.arange(start, len(derive1_1)+ start),derive1_1, label='DoubleRunet_MSE_400_neighboor_noTranspose', color = 'r')
+#plt.plot(derive2_1, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
+plt.xlabel('Liver')
 plt.ylabel('CNR gradient Value')
+plt.grid()
 plt.subplot(2,2,2)
-plt.plot(derive1_2, label='ResNet3D Runet MSE 350 Sphere 2', color = 'r')
-plt.plot(derive2_2, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
-plt.xlabel('Sphere 2')
+plt.plot(np.arange(start, len(derive1_2)+ start),derive1_2, label='DoubleRunet_MSE_400_neighboor_noTranspose', color = 'r')
+#plt.plot(derive2_2, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
+plt.xlabel('Kidney')
 plt.ylabel('CNR gradient Value')
+plt.grid()
 plt.subplot(2,2,3)
-plt.plot(derive1_3, label='ResNet3D Runet MSE 350 Sphere 3', color = 'r')
-plt.plot(derive2_3, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
-plt.xlabel('Sphere 3')
-plt.ylabel('CNR gradient Value')
-plt.subplot(2,2,4)
-plt.plot(derive1_4, label='ResNet3D Runet MSE 350 Sphere 4', color = 'r')
-plt.plot(derive2_4, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
-plt.xlabel('Sphere 4')
+plt.plot(np.arange(start, len(derive1_3)+ start),derive1_3, label='DoubleRunet_MSE_400_neighboor_noTranspose', color = 'r')
+#plt.plot(derive2_3, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
+plt.xlabel('Colon')
 plt.ylabel('CNR gradient Value')
 plt.suptitle('CNR gradient Value vs Iteration')
 plt.legend()
@@ -134,74 +103,52 @@ plt.show()
 #----------------------------------------------------------------------------------------------------------------------------------------------#
 
 
-data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_ResNet3D_Runet_MSE_350_IEC_Exp.pth", map_location='cpu')
+data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/rc_Runet_Runet_MSE_400_VP0_neighboor_noTranspose.pth", map_location='cpu')
 data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.pth", map_location='cpu')
-osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_Osem.pth", map_location='cpu')
+osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/rc_OsemVP0.pth", map_location='cpu')
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~RC Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 
-L1 = np.array([0, 0, data['4'][349], data['3'][349], data['2'][349], data['1'][349]])
-L2 = np.array([0, 0, data2['4'][349], data2['3'][399], data2['2'][399], data2['1'][399]])
-Losem = np.array([0, 0, osem['4'][0], osem['3'][0], osem['2'][0], osem['1'][0]])
-
-# coeffs
-coeffs1 = [[(L1[k]-L1[k+1])/(L[k]-L[k+1]),
-            L1[k] - L[k]*(L1[k]-L1[k+1])/(L[k]-L[k+1])]
-           for k in range(len(L)-1)]
-
-coeffs2 = [[(L2[k]-L2[k+1])/(L[k]-L[k+1]),
-            L2[k] - L[k]*(L2[k]-L2[k+1])/(L[k]-L[k+1])]
-           for k in range(len(L)-1)]
-
-coeffsosem = [[(Losem[k]-Losem[k+1])/(L[k]-L[k+1]),
-            Losem[k] - L[k]*(Losem[k]-Losem[k+1])/(L[k]-L[k+1])]
-           for k in range(len(L)-1)]
-
-lin_L = np.linspace(0, max(L), int(max(L)*10))
-
-plt.figure(figsize=(10, 5))
+L1 = np.array([data['1'][399], data['2'][399], data['3'][399]])
+#L2 = np.array([0, 0, data2['4'][349], data2['3'][399], data2['2'][399], data2['1'][399]])
+Losem = np.array([osem['1'][0], osem['2'][0], osem['3'][0]])
 
 # scatter
-plt.scatter(L, L2, label='RC ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color='b')
-plt.scatter(L, L1, label='RC ResNet3D Runet MSE 350', color='r')
-plt.scatter(L, Losem, label='RC Osem', color='g')
+#plt.scatter(L, L2, label='CRC ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color='b')
 
-# segments
-for k in range(len(L)-1):
+plt.figure(figsize=(8, 5))
 
-    start = int(L[k]*10)
-    end = int(L[k+1]*10)
+plt.scatter(L, L1, label='CRC DoubleRunet_MSE_400_neighboor_noTranspose', color='red')
+plt.scatter(L, Losem, label='CRC Osem', color='blue')
 
-    x_seg = lin_L[start:end]
+plt.xlabel('Organ')
+plt.ylabel('CRC Value')
 
-    y1 = coeffs1[k][0]*x_seg + coeffs1[k][1]
-    y2 = coeffs2[k][0]*x_seg + coeffs2[k][1]
-    yosem = coeffsosem[k][0]*x_seg + coeffsosem[k][1]
+ymin, ymax = plt.ylim()
+step = 0.005
+plt.yticks(np.arange(0.9, 1.2, 10*step))
+plt.gca().set_yticks(np.arange(0.9, 1.2, step), minor=True)
 
-    plt.plot(x_seg, y2, color='b')
-    plt.plot(x_seg, y1, color='r')
-    plt.plot(x_seg, yosem, color='g')
+plt.grid(which = 'major',axis='y', linestyle='-', alpha=0.7)
+plt.grid(which = 'minor',axis='y', linestyle='--', alpha=0.3)
 
-plt.xlabel('Volume')
-plt.ylabel('RC Value')
-plt.title('RC Value vs Volume')
-plt.xticks(L)
 plt.legend()
-plt.grid()
+
+plt.tight_layout()
 plt.show()
 
 
 #----------------------------------------------------------------------------------------------------------------------------------------------#
 
 
-data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/nrmse_ResNet3D_Runet_MSE_350_IEC_Exp.pth", map_location='cpu')
+data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/nrmse_Runet_Runet_MSE_400_VP0_neighboor_noTranspose.pth", map_location='cpu')
 data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/nrmse_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.pth", map_location='cpu')
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~NRMSE Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 
 plt.figure(figsize=(10, 5))
 plt.plot(data, label='NRMSE ResNet_Runet_RegularisationLoss_400_IEC_Exp', color = 'b')
-plt.plot(data2, label='NRMSE ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'r')
+#plt.plot(data2, label='NRMSE ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'r')
 plt.xlabel('Iteration')
 plt.ylabel('NRMSE Value')
 plt.title('NRMSE Value vs Iteration')
@@ -209,6 +156,7 @@ plt.legend()
 plt.grid()
 plt.show()
 
+sys.exit()  
 #----------------------------------------------------------------------------------------------------------------------------------------------#
 
 
