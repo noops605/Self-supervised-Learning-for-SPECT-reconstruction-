@@ -218,10 +218,10 @@ class Sino_Net(nn.Module):
     def __init__(self, proj, sigma_scale,physic):
 
         super(Sino_Net, self).__init__()
-        self.sino = proj
+        self.proj = proj
         
         if DATA_DIR.endswith('VP_single_activity/train.h5') : 
-            self.batch_size = self.proj.shape(0)
+            self.batch_size = self.proj.shape[0]
         else : 
             self.batch_size = 1
 
