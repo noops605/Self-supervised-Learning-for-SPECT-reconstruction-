@@ -371,17 +371,19 @@ class Reconstruction():
                 if DATA_DIR.endswith("IEC_Exp"):
                             metrics = Metrics_IEC
                             n_regions = 4
-                else:
+                elif DATA_DIR.endswith('VP/0') :
                             metrics = Metrics_VP
                             n_regions = 3
+                else : 
+                    n_regions = 0
 
-                            
-                for k in range(n_regions):
-                    region = k + 2
-                    key = f"{k+1}"
-                    self.CNR[name][key].append(metrics.CNR(recon_ep, region, self.labels))
-                    self.RC[name][key].append(metrics.RC(recon_ep, region, self.labels, self.src))
-                    self.CRC[name][key].append(metrics.CRC(recon_ep, region, self.labels, self.src))
+                if n_regions > 0 :     
+                    for k in range(n_regions):
+                        region = k + 2
+                        key = f"{k+1}"
+                        self.CNR[name][key].append(metrics.CNR(recon_ep, region, self.labels))
+                        self.RC[name][key].append(metrics.RC(recon_ep, region, self.labels, self.src))
+                        self.CRC[name][key].append(metrics.CRC(recon_ep, region, self.labels, self.src))
                 #elif DATA_DIR.endswith('VP_single_activity') :
 
                  
@@ -391,13 +393,16 @@ class Reconstruction():
 
         torch.save(self.recon_img.state_dict(), directory / cnn_file)
         torch.save(self.LOSS[name], directory / loss_file)
-        torch.save(self.NRMSE[name], directory / nrmse_file)
 
-        if local_metrics : 
+        if n_regions > 0 :
+            
+            torch.save(self.NRMSE[name], directory / nrmse_file)
 
-            torch.save(self.CNR[name], directory / cnr_file)
-            torch.save(self.RC[name], directory / rc_file)
-            torch.save(self.CRC[name], directory / crc_file)
+            if local_metrics : 
+
+                torch.save(self.CNR[name], directory / cnr_file)
+                torch.save(self.RC[name], directory / rc_file)
+                torch.save(self.CRC[name], directory / crc_file)
 
         self.apply(file_name)
         end_time = time.perf_counter()
@@ -483,10 +488,12 @@ def main():
         global TEST_DIR, VAL_DIR
         TEST_DIR = cfg["test_dir"]
         VAL_DIR = cfg["value_dir"]
-
+    
     MODELS_DIR = cfg["models_dir"]
-    METRIC_LABEL_DIR = cfg["metric_label"]
-    METRIC_SOURCE_DIR = cfg["metric_source"]
+
+    if args.data == "IEC_Exp" or args.data.startswith("VP") :
+        METRIC_LABEL_DIR = cfg["metric_label"]
+        METRIC_SOURCE_DIR = cfg["metric_source"]
     if args.data == "IEC_EXP" : 
         MASK_DIR = None
     #elif args.mask == None :
