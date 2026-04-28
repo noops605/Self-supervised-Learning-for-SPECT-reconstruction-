@@ -220,7 +220,7 @@ class Sino_Net(nn.Module):
         super(Sino_Net, self).__init__()
         self.sino = proj
         
-        if DATA_DIR.endswith('VP_single_activity') : 
+        if DATA_DIR.endswith('VP_single_activity/train.h5') : 
             self.batch_size = self.proj.shape(0)
         else : 
             self.batch_size = 1
@@ -230,8 +230,6 @@ class Sino_Net(nn.Module):
         self.relu = nn.ReLU()
         self.sigma_scale = sigma_scale
         self.physic = physic
-        self.sino_ones = torch.ones(size = (120,128,128) ).to(proj.device)  #usefull for the normalisation of the data
-        self.sens_image = self.physic.backward(self.sino_ones) #usefull for the normalisation of the data
 
     def forward(self, sino : torch.tensor, physics=None):
         r"""Denoise the sinogramm by appliying the cnn then de ramp filter"""
@@ -243,9 +241,8 @@ class Sino_Net(nn.Module):
         if DATA_DIR.endswith('VP_single_activity'):
             for batch in range(self.batch_size) : 
                 L_bp = []
-                bp = (Projection_CNN.apply(self.physic, cnn_sino[batch], "backward"))
-                bp_norm = bp / (self.sens_image + 1e-6)
-                bp_norm = (bp_norm - torch.mean(bp_norm))/(torch.var(bp_norm) + 1e-6)
+                bp = (Projection_CNN.apply(self.physic[batch], cnn_sino[batch], "backward"))
+                bp_norm = (bp - torch.mean(bp))/(torch.var(bp) + 1e-6)
                 L_bp.append(bp_norm)
             bp_norm = torch.stack(L_bp,dim=0).unsqueeze(1)
         else :
