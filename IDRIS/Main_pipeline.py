@@ -277,7 +277,7 @@ class Reconstruction():
         self.RC = {}
         self.CRC = {}
 
-        if DATA_DIR.endswith("VP_single_activity") :
+        if DATA_DIR.endswith("VP_single_activity/train.h5") :
             self.batch_size = self.proj.shape(0)
             self.labels = None
             self.src = None
@@ -414,7 +414,7 @@ class Reconstruction():
             """
             self.recon_img.eval()
             with torch.no_grad():
-                if DATA_DIR.endswith("VP_single_activity") :
+                if DATA_DIR.endswith("VP_single_activity/train.h5") :
                     k = -1
                     with h5py.File(TEST_DIR, "r") as f :
 
