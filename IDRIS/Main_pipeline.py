@@ -395,7 +395,7 @@ class Reconstruction():
         torch.save(self.LOSS[name], directory / loss_file)
 
         if n_regions > 0 :
-            
+
             torch.save(self.NRMSE[name], directory / nrmse_file)
 
             if local_metrics : 
@@ -491,7 +491,7 @@ def main():
     
     MODELS_DIR = cfg["models_dir"]
 
-    if args.data == "IEC_Exp" or args.data.startswith("VP") :
+    if args.data == "IEC_Exp" or args.data == "VP_0" or args.data == "VP_1" or args.data == "VP_2" or args.data == "VP_3":
         METRIC_LABEL_DIR = cfg["metric_label"]
         METRIC_SOURCE_DIR = cfg["metric_source"]
     if args.data == "IEC_EXP" : 
