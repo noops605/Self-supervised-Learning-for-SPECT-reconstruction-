@@ -225,7 +225,7 @@ class Sino_Net(nn.Module):
         else : 
             self.batch_size = 1
 
-        self.cnn = ResNet(batch_size=self.batch_size)
+        self.cnn = RUNet(batch_size=self.batch_size)
         self.cnn2 = RUNet(batch_size=self.batch_size)
         self.relu = nn.ReLU()
         self.sigma_scale = sigma_scale
@@ -292,7 +292,7 @@ class Reconstruction():
 
         loss_name = 'MSE'
         self.sigma_scale = sigma_scale
-        self.cnn1 = ResNet_133()
+        self.cnn1 = RUNet()
         self.cnn2 = RUNet()
         self.recon_img = Sino_Net(self.proj, self.sigma_scale, self.system_matrix).to(self.device)
 
@@ -368,22 +368,21 @@ class Reconstruction():
 
                     recon_ep = recon * torch.pi / self.system_matrix.proj_meta.shape[0]
 
-                    if DATA_DIR.endswith("IEC_Exp") : 
-                        self.NRMSE[name].append(NRMSE(recon_ep, self.labels, self.src))
-                        f = Metrics_IEC
-                        for k in range(4):
-                            self.CNR[name][f'{k+1}'].append(f.CNR(recon_ep, k + 2, self.labels))
-                            self.RC[name][f'{k+1}'].append(f.RC(recon_ep, k + 2, self.labels, self.src))
-                            self.CRC[name][f'{k+1}'].append(f.CRC(recon_ep, k + 2, self.labels, self.src))
+                if DATA_DIR.endswith("IEC_Exp"):
+                            metrics = Metrics_IEC
+                            n_regions = 4
+                else:
+                            metrics = Metrics_VP
+                            n_regions = 3
 
-                    elif DATA_DIR.endswith("VP/0") : 
-                        self.NRMSE[name].append(NRMSE(recon_ep, self.labels, self.src))
-                        f = Metrics_VP
-                        for k in range(3):
-                            self.CNR[name][f'{k+1}'].append(f.CNR(recon_ep, k + 2, self.labels))
-                            self.RC[name][f'{k+1}'].append(f.RC(recon_ep, k + 2, self.labels, self.src))
-                            self.CRC[name][f'{k+1}'].append(f.CRC(recon_ep, k + 2, self.labels, self.src))
-                    #elif DATA_DIR.endswith('VP_single_activity') :
+                            
+                for k in range(n_regions):
+                    region = k + 2
+                    key = f"{k+1}"
+                    self.CNR[name][key].append(metrics.CNR(recon_ep, region, self.labels))
+                    self.RC[name][key].append(metrics.RC(recon_ep, region, self.labels, self.src))
+                    self.CRC[name][key].append(metrics.CRC(recon_ep, region, self.labels, self.src))
+                #elif DATA_DIR.endswith('VP_single_activity') :
 
                  
                 loss.backward()
