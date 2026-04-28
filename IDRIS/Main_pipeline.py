@@ -110,9 +110,9 @@ def init(input_path):
 
         with h5py.File(input_path, "r") as f :
             for patient in f.keys() :
-                proj.append(torch.from_numpy(f[patient]['proj']))
+                proj.append(torch.tensor(np.array(f[patient]['proj']), dtype = torch.float32, device= device))
                 
-                attmap = torch.from_numpy(f[patient]['attmap'])
+                attmap = torch.tensor(np.array(f[patient]['attmap']), dtype = torch.float32, device= device)
 
                 #Define metadata and transforms
                 object_meta = SPECTObjectMeta(dr = im_spacing, shape=im_size)

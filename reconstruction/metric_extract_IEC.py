@@ -6,15 +6,15 @@ import numpy as np
 import matplotlib.pyplot as plt
 import h5py
 from pathlib import Path
-
-filename = "/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/test.h5"
-with h5py.File(filename, "r") as f :
-    print(f.keys())
-    print(f["patient_0"].keys())
-
-#stopping the code here, just to check if the h5 file is correctly read and to see its content.
-sys.exit()
-
+from torch.utils.data import DataLoader
+L = [torch.ones(128, 128, 128) for k in range(1, 6)]
+print (torch.stack(L, dim=0).shape)
+path = Path("/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/train.h5")
+with h5py.File(path, "r") as f :
+    for patient in f.keys() : 
+        train_data = torch.tensor(np.array(f[patient]['proj']), dtype = torch.float32)
+        print(train_data.shape)
+        sys.exit()
 
 
 L = np.array([4.2, 9.2, 20.6, 44.6, 92, 212.2])
