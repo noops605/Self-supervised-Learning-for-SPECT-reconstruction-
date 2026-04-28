@@ -278,7 +278,7 @@ class Reconstruction():
         self.CRC = {}
 
         if DATA_DIR.endswith("VP_single_activity/train.h5") :
-            self.batch_size = self.proj.shape(0)
+            self.batch_size = self.proj.shape[0]
             self.labels = None
             self.src = None
     

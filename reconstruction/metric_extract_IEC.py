@@ -8,7 +8,7 @@ import h5py
 from pathlib import Path
 from torch.utils.data import DataLoader
 L = [torch.ones(128, 128, 128) for k in range(1, 6)]
-print (torch.stack(L, dim=0).shape)
+print (torch.stack(L, dim=0).shape[0])
 path = Path("/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/train.h5")
 with h5py.File(path, "r") as f :
     for patient in f.keys() : 
