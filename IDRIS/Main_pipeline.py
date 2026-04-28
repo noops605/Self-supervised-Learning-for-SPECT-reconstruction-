@@ -97,7 +97,7 @@ def init(input_path):
             proj_meta = proj_meta)
         return (system_matrix, proj)
             
-    elif str(input_path).endswith("VP_single_activity") :
+    elif str(input_path).endswith("VP_single_activity/train.h5") :
 
         im_spacing = (0.47951998710631993, 0.47951998710631993, 0.47951998710631993)
         im_size = (128, 128, 128)
