@@ -281,9 +281,10 @@ class Reconstruction():
             """
             self.recon_img.eval()
             i = -1
-            with torch.no_grad():
 
-                with h5py.File(self.test_path, "r") as f :
+            with h5py.File(self.test_path, "r") as f :
+
+                with torch.no_grad():
 
                     for patient in f.keys() :
 
@@ -302,19 +303,21 @@ class Reconstruction():
                         self.LOSS['test_' + patient + '_' + name] = []
                         self.NRMSE['test_' + patient + '_' + name] = []
 
+                for patient in f.keys() :
+                    #overtfiting training loop 
+                    for test_epochs in range (5) : 
 
-                        #overtfiting training loop 
-                        for test_epochs in range (5) : 
-
-                            recon = cloned(test_proj[i], test_system_matrix[i])
-                            cloned_fp = Projection_CNN.apply(test_system_matrix[i][0], recon.squeeze(0).squeeze(0), "forward")
-                            loss = loss_fn(cloned_fp,test_proj[i].squeeze(0).squeeze(0))
-                            loss.backward()
-                            optimizer.step()
-                            optimizer.zero_grad()
+                        recon = cloned(test_proj[i], test_system_matrix[i])
+                        cloned_fp = Projection_CNN.apply(test_system_matrix[i][0], recon.squeeze(0).squeeze(0), "forward")
+                        loss = loss_fn(cloned_fp,test_proj[i].squeeze(0).squeeze(0))
+                        loss.backward()
+                        optimizer.step()
+                        optimizer.zero_grad()
 
 
                         self.LOSS['test_' + patient + '_' + name].append(loss.item())
+                    with torch.no_grad() :
+                        
                         cloned.eval()
 
 
