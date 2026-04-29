@@ -268,6 +268,7 @@ class Reconstruction():
         end_time = time.perf_counter()
 
         test_system_matrix, test_proj = init(self.test_path)
+        test_system_matrix, test_proj = split_list(test_system_matrix, len(self.system_matrix)), torch.split(test_proj, 1, dim=0)
 
 
         self.apply(file_name,test_proj, test_system_matrix)
@@ -279,44 +280,53 @@ class Reconstruction():
             :param name: name of the output file
             """
             self.recon_img.eval()
-            k = -1
+            i = -1
             with torch.no_grad():
 
-                #saving the direct reconstruction into a dedicated folder
-
-                recon = self.recon_img(test_proj, test_system_matrix )
                 with h5py.File(self.test_path, "r") as f :
+
                     for patient in f.keys() :
-                        k += 1
+
+                    #saving the direct reconstruction into a dedicated folder
+                        i += 1
+                        recon = self.recon_img(test_proj[i], test_system_matrix[i])
                         out = name + patient + ".nii.gz"
-                        save_image(Path("apply_img/direct_recon")/out, recon[k].squeeze(0))
-                    k = -1
-                    for patient in f.keys() :
+                        save_image(Path("apply_img/direct_recon")/out, recon.squeeze(0).squeeze(0))
+
                         #saving the overfitted reconstruction into a dedicated folder
                         cloned = Sino_Net().to(self.device)
                         cloned.load_state_dict(self.recon_img.state_dict())
                         cloned.train()
                         optimizer = torch.optim.Adam(cloned.parameters(), lr=1e-04)
                         loss_fn = nn.MSELoss()
-                        self.Loss['test_' + patient + '_' + name] = []
+                        self.LOSS['test_' + patient + '_' + name] = []
                         self.NRMSE['test_' + patient + '_' + name] = []
-                        #overtfiting training loop 
-                        k+=1
-                        for m in range (5) : 
 
-                            recon = cloned(test_proj[k].unsqueeze(0), [test_system_matrix[k]])
-                            cloned_fp = Projection_CNN.apply(test_system_matrix[k], recon.squeeze(0).squeeze(0), "forward")
-                            loss = loss_fn(cloned_fp,test_proj[k].squeeze(0))
+
+                        #overtfiting training loop 
+                        for test_epochs in range (5) : 
+
+                            recon = cloned(test_proj[i], test_system_matrix[i])
+                            cloned_fp = Projection_CNN.apply(test_system_matrix[i], recon.squeeze(0).squeeze(0), "forward")
+                            loss = loss_fn(cloned_fp,test_proj[i].squeeze(0).squeeze(0))
                             loss.backward()
                             optimizer.step()
                             optimizer.zero_grad()
-                        self.Loss['test_' + patient + '_' + name].append(loss.item())
-                        ones = torch.ones_like(test_proj[k].squeeze(0))
-                        self.NRMSE['test_' + patient + '_' + name].append(NRMSE(cloned_fp, ones, torch.tensor(np.array(f[patient]['source']))))
+
+
+                        self.LOSS['test_' + patient + '_' + name].append(loss.item())
                         cloned.eval()
+
+
+                        ones = torch.ones(128,128,128)
+                        self.NRMSE['test_' + patient + '_' + name].append(NRMSE(recon.squeeze(0).squeeze(0), ones, torch.tensor(np.array(f[patient]['source']))))
+
+
                         recon_overfitted = recon.squeeze(0).squeeze(0)
                         save_image(Path("apply_img/overfitted_recon")/ patient + ".nii.gz", recon_overfitted)
-                        torch.save(self.Loss['test_' + patient + '_' + name], self.directory / ("loss_" + patient + "_" + name + ".pth"))
+
+
+                        torch.save(self.LOSS['test_' + patient + '_' + name], self.directory / ("loss_" + patient + "_" + name + ".pth"))
                         torch.save(self.NRMSE['test_' + patient + '_' + name], self.directory / ("nrmse_" + patient + "_" + name + ".pth"))
 
 
