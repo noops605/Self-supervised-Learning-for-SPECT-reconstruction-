@@ -8,10 +8,18 @@ import h5py
 from pathlib import Path
 from torch.utils.data import DataLoader
 
+def split_list(alist, wanted_parts=1):
+    length = len(alist)
+    return [ alist[i*length // wanted_parts: (i+1)*length // wanted_parts] 
+             for i in range(wanted_parts) ]
+
+L = [k for k in range(20)]
+tensor = torch.ones((10,5,5,5))
+tensor = tensor.split(10, dim=0)
 path = Path("/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/test.h5")
 with h5py.File(path, "r") as f :
-    print(torch.tensor(np.array(f['patient_0']['source'])))
-
+    for patient in f.keys() :
+        print(torch.tensor(np.array(f[patient]['proj'])).shape, torch.tensor(np.array(f[patient]['attmap'])).shape)
     sys.exit()
 
 

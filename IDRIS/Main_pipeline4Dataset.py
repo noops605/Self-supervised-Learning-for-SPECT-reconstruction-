@@ -169,6 +169,7 @@ class Sino_Net(nn.Module):
         r"""Denoise the sinogramm by appliying the cnn then de ramp filter"""
 
         batch_size = sino.shape[0]
+        print(f"input sino shape : {sino.shape}")
 
         cnn_input = self.norm(sino)
 
@@ -195,6 +196,7 @@ class Reconstruction():
         self.output_path = Path(MODELS_DIR)
         self.test_path = Path(TEST_DIR)
         self.system_matrix, self.proj = init(self.input_path)
+        print(f"projection shape : {self.proj.shape}, system matrix length : {len(self.system_matrix)}")
         self.proj = self.proj.to(self.device)
         self.cnn1 = None
         self.cnn2 = None
@@ -210,6 +212,7 @@ class Reconstruction():
         self.batch_size = int(self.proj.shape[0]/self.num_batches)
         self.batched_proj = torch.split(self.proj, self.batch_size, dim=0)
         self.batched_system_matrix = split_list(self.system_matrix, self.num_batches)
+        print(f"batched projection shape : {self.batched_proj[0].shape}, batched system matrix length : {len(self.batched_system_matrix[0])}")
         self.labels = None
         self.src = None
 
