@@ -307,7 +307,7 @@ class Reconstruction():
                         for test_epochs in range (5) : 
 
                             recon = cloned(test_proj[i], test_system_matrix[i])
-                            cloned_fp = Projection_CNN.apply(test_system_matrix[i], recon.squeeze(0).squeeze(0), "forward")
+                            cloned_fp = Projection_CNN.apply(test_system_matrix[i][0], recon.squeeze(0).squeeze(0), "forward")
                             loss = loss_fn(cloned_fp,test_proj[i].squeeze(0).squeeze(0))
                             loss.backward()
                             optimizer.step()
