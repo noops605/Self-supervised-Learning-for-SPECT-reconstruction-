@@ -317,12 +317,12 @@ class Reconstruction():
 
                         self.LOSS['test_' + patient + '_' + name].append(loss.item())
                     with torch.no_grad() :
-                        
+
                         cloned.eval()
 
 
-                        ones = torch.ones(128,128,128)
-                        self.NRMSE['test_' + patient + '_' + name].append(NRMSE(recon.squeeze(0).squeeze(0), ones, torch.tensor(np.array(f[patient]['source']))))
+                        ones = torch.ones(128,128,128).to(self.device)
+                        self.NRMSE['test_' + patient + '_' + name].append(NRMSE(recon.squeeze(0).squeeze(0), ones, torch.tensor(np.array(f[patient]['source'])).to(self.device)))
 
 
                         recon_overfitted = recon.squeeze(0).squeeze(0)
