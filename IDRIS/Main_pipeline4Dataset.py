@@ -231,7 +231,8 @@ class Reconstruction():
 
         self.LOSS[name] = []
         self.NRMSE[name] = []
-
+        
+        self.recon_img = Sino_Net().to(self.device)
         optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
         loss_fn = torch.nn.MSELoss()
         loss = 0 
@@ -241,7 +242,6 @@ class Reconstruction():
 
             for num_batch in range(self.num_batches):
             
-                self.recon_img = Sino_Net().to(self.device)
 
                 start_time = time.perf_counter()
         
