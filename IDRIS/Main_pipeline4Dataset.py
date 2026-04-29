@@ -268,7 +268,7 @@ class Reconstruction():
         end_time = time.perf_counter()
 
         test_system_matrix, test_proj = init(self.test_path)
-        test_system_matrix, test_proj = split_list(test_system_matrix, len(self.system_matrix)), torch.split(test_proj, 1, dim=0)
+        test_system_matrix, test_proj = split_list(test_system_matrix, len(test_system_matrix)), torch.split(test_proj, 1, dim=0)
 
 
         self.apply(file_name,test_proj, test_system_matrix)
