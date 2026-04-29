@@ -206,7 +206,7 @@ class Reconstruction():
         self.RC = {}
         self.CRC = {}
 
-        self.num_batches = 6
+        self.num_batches = 150
         self.batch_size = int(self.proj.shape[0]/self.num_batches)
         self.batched_proj = torch.split(self.proj, self.batch_size, dim=0)
         self.batched_system_matrix = split_list(self.system_matrix, self.num_batches)
@@ -231,22 +231,20 @@ class Reconstruction():
 
         self.LOSS[name] = []
         self.NRMSE[name] = []
-        
+
         self.recon_img = Sino_Net().to(self.device)
         optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
         loss_fn = torch.nn.MSELoss()
-        loss = 0 
+        self.recon_img.train()
+
+        start_time = time.perf_counter()
 
 
         for epoch in range (epochs) : 
 
             for num_batch in range(self.num_batches):
             
-
-                start_time = time.perf_counter()
-        
-
-                self.recon_img.train()
+                loss = 0 
 
                 recon = self.recon_img(self.batched_proj[num_batch], self.batched_system_matrix[num_batch])
 
