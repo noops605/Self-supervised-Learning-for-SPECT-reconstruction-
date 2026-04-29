@@ -263,7 +263,6 @@ class Reconstruction():
         self.output_path = Path(MODELS_DIR)
         self.system_matrix, self.proj = init(self.input_path)
         self.proj = self.proj.to(self.device)
-
         self.cnn1 = None
         self.cnn2 = None
         self.recon_img = None
@@ -275,7 +274,9 @@ class Reconstruction():
         self.CRC = {}
 
         if DATA_DIR.endswith("VP_single_activity/train.h5") :
-            self.batch_size = self.proj.shape[0]
+            self.num_batches = 4
+            self.batch_size = self.proj.shape[0]/self.num_batches
+            self.batched_proj = torch.split(self.proj, self.batch_size, dim=0)
             self.labels = None
             self.src = None
     
@@ -291,7 +292,6 @@ class Reconstruction():
         self.sigma_scale = sigma_scale
         self.cnn1 = RUNet()
         self.cnn2 = RUNet()
-        self.recon_img = Sino_Net(self.proj, self.sigma_scale, self.system_matrix).to(self.device)
 
         name = str(file_name)
         cnn_file = name + ".pth"
@@ -300,6 +300,8 @@ class Reconstruction():
         cnr_file = "cnr_" + cnn_file
         rc_file = "rc_" + cnn_file
         crc_file = "crc_" + cnn_file
+
+        self.recon_img = Sino_Net(self.proj, self.sigma_scale, self.system_matrix).to(self.device)
 
         start_time = time.perf_counter()
 

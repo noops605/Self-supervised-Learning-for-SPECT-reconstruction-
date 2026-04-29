@@ -470,12 +470,7 @@ class ResNet(nn.Module):
 
         :param torch.Tensor x: Input tensor to be processed by the ResNet.
         """
-        if self.input_canals == 1 and self.batch_size == 1 : 
-            x = self.conv_1(x.unsqueeze(0).unsqueeze(0))
-        elif self.batch_size == 1 : 
-            x = self.conv_1(x.unsqueeze(0))
-        else :
-            x = self.conv_1(x)
+        x = self.conv_1(x)
         
         x = self.res_1(x)
         x = self.res_2(x)
@@ -486,12 +481,9 @@ class ResNet(nn.Module):
         x = self.res_7(x)
         x = self.res_8(x)
         x = self.res_9(x)
-        x = self.conv_10(x)
+        output = self.conv_10(x)
 
-        if self.batch_size == 1 : 
-            output = x.squeeze(0).squeeze(0)
-        else: 
-            output = x.squeeze(1)
+
         return output
 
 class Big_ResNet(nn.Module):
@@ -522,12 +514,8 @@ class Big_ResNet(nn.Module):
 
         :param torch.Tensor x: Input tensor to be processed by the ResNet.
         """
-        if self.input_canals == 1 and self.batch_size == 1 : 
-            x = self.conv_1(x.unsqueeze(0).unsqueeze(0))
-        elif self.batch_size == 1 : 
-            x = self.conv_1(x.unsqueeze(0))
-        else :
-            x = self.conv_1(x)
+
+        x = self.conv_1(x)
         
         x = self.res_1(x)
         x = self.res_2(x)
@@ -538,12 +526,8 @@ class Big_ResNet(nn.Module):
         x = self.res_7(x)
         x = self.res_8(x)
         x = self.res_9(x)
-        x = self.conv_10(x)
+        output = self.conv_10(x)
 
-        if self.batch_size == 1 : 
-            output = x.squeeze(0).squeeze(0)
-        else: 
-            output = x.squeeze(1)
         return output
     
 
@@ -575,12 +559,8 @@ class ResNet_133(nn.Module):
 
         :param torch.Tensor x: Input tensor to be processed by the ResNet.
         """
-        if self.input_canals == 1 and self.batch_size == 1 : 
-            x = self.conv_1(x.unsqueeze(0).unsqueeze(0))
-        elif self.batch_size == 1 : 
-            x = self.conv_1(x.unsqueeze(0))
-        else :
-            x = self.conv_1(x)
+
+        x = self.conv_1(x)
         
         x = self.res_1(x)
         x = self.res_2(x)
@@ -591,22 +571,17 @@ class ResNet_133(nn.Module):
         x = self.res_7(x)
         x = self.res_8(x)
         x = self.res_9(x)
-        x = self.conv_10(x)
+        output = self.conv_10(x)
 
-        if self.batch_size == 1 : 
-            output = x.squeeze(0).squeeze(0)
-        else: 
-            output = x.squeeze(1)
         return output
 
 class Big_ResNet_133(nn.Module):
     r"""Residual network architecture with 9 residual blocks, each containing two 3D convolutions with kernel size 1x3x3, padding 0x1x1, and ReLU activation.
     The number of channels is kept constant at 32 for all the convolutional layers.
     """
-    def __init__(self, input_canals = 1, batch_size = 1):
+    def __init__(self):
         super(Big_ResNet_133, self).__init__()
-        self.input_canals = input_canals
-        self.batch_size = batch_size
+
         self.relu = nn.ReLU()
 
         self.conv_1 = nn.Conv3d(self.input_canals, 32, kernel_size = (3, 3, 3), padding = (1, 1, 1))
@@ -627,12 +602,8 @@ class Big_ResNet_133(nn.Module):
 
         :param torch.Tensor x: Input tensor to be processed by the ResNet.
         """
-        if self.input_canals == 1 and self.batch_size == 1 : 
-            x = self.conv_1(x.unsqueeze(0).unsqueeze(0))
-        elif self.batch_size == 1 : 
-            x = self.conv_1(x.unsqueeze(0))
-        else :
-            x = self.conv_1(x)
+
+        x = self.conv_1(x)
         
         x = self.res_1(x)
         x = self.res_2(x)
@@ -643,12 +614,8 @@ class Big_ResNet_133(nn.Module):
         x = self.res_7(x)
         x = self.res_8(x)
         x = self.res_9(x)
-        x = self.conv_10(x)
+        output = self.conv_10(x)
 
-        if self.batch_size == 1 : 
-            output = x.squeeze(0).squeeze(0)
-        else: 
-            output = x.squeeze(1)
         return output
     
 
@@ -748,11 +715,8 @@ class Bottleneck_RU(nn.Module):
 class RUNet(nn.Module):
     r"""RUNet architecture with 4 levels of encoding and decoding. The number of channels goes from 16 in the first level to 128 in the bottleneck.
     """
-    def __init__(self, input_channels = 1, batch_size = 1):
+    def __init__(self):
         super(RUNet, self).__init__()
-
-        self.input_channels = input_channels
-        self.batch_size = batch_size
 
         self.enc1 = Encode_block_RU(1, 16)
         self.enc2 = Encode_block_RU(16, 32)
@@ -773,12 +737,8 @@ class RUNet(nn.Module):
 
         :param torch.Tensor x: Input tensor to be processed by the RUNet.
         """
-        if self.input_channels == 1 and self.batch_size == 1 : 
-            x, skip1 = self.enc1(x.unsqueeze(0).unsqueeze(0))
-        elif self.batch_size == 1 : 
-            x, skip1 = self.enc1(x.unsqueeze(0))
-        else :
-            x, skip1 = self.enc1(x)
+
+        x, skip1 = self.enc1(x)
 
         x, skip2 = self.enc2(x)
         x, skip3 = self.enc3(x)
@@ -790,10 +750,6 @@ class RUNet(nn.Module):
         x = self.dec1(x, skip1)
 
         output = self.final(x)
-        if self.batch_size == 1 : 
-            output = output.squeeze(0).squeeze(0)
-        else: 
-            output = output.squeeze(1)
 
         return output
     
