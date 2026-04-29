@@ -326,7 +326,8 @@ class Reconstruction():
 
 
                         recon_overfitted = recon.squeeze(0).squeeze(0)
-                        save_image(Path("apply_img/overfitted_recon")/ patient + ".nii.gz", recon_overfitted)
+                        out = patient + ".nii.gz"
+                        save_image(Path("apply_img/overfitted_recon")/out, recon_overfitted)
 
 
                         torch.save(self.LOSS['test_' + patient + '_' + name], self.directory / ("loss_" + patient + "_" + name + ".pth"))
