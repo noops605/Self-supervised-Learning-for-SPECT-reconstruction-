@@ -207,7 +207,7 @@ class Reconstruction():
         self.CRC = {}
 
         self.num_batches = 6
-        self.batch_size = self.proj.shape[0]/self.num_batches
+        self.batch_size = int(self.proj.shape[0]/self.num_batches)
         self.batched_proj = torch.split(self.proj, self.batch_size, dim=0)
         self.batched_system_matrix = split_list(self.system_matrix, self.num_batches)
         self.labels = None
