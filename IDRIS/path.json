@@ -234,8 +234,8 @@
                   "mask_urinary_bladder" : "/lustre/fsn1/projects/rech/hbu/upf11fz/VP/3/segmentation/mask_urinary_bladder.nii.gz"
     },
       "VP_single_activity" : {"data_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/VP_single_activity/train.h5",
-                              "test_dir": "lustre/fsn1/projects/rech/hbu/upf11fz/VP_single_activity/test.h5",
-                              "value_dir": "lustre/fsn1/projects/rech/hbu/upf11fz/VP_single_activity/val.h5",
+                              "test_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/VP_single_activity/test.h5",
+                              "value_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/VP_single_activity/val.h5",
                               "models_dir": "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
                               "output_main" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main"
     }
