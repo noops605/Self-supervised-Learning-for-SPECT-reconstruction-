@@ -326,7 +326,7 @@ class Reconstruction():
 
 
                         recon_overfitted = recon.squeeze(0).squeeze(0)
-                        out = patient + ".nii.gz"
+                        out = name + '_overfitted_' + patient + ".nii.gz"
                         save_image(Path("apply_img/overfitted_recon")/out, recon_overfitted)
 
 
