@@ -239,5 +239,8 @@
                               "models_dir": "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
                               "output_main" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main"
     }
-}
+},
+  "state_dict" : { "Runet_Runet_MSE" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main/Runet_Runet_MSE_60_5_VP_sg.pth"
+
+  }
 }

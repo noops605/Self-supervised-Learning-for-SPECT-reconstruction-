@@ -1,6 +1,7 @@
 import pickle
 import json
 import sys
+import nibabel as nib
 import torch
 import numpy as np
 import matplotlib.pyplot as plt
@@ -19,7 +20,11 @@ tensor = tensor.split(10, dim=0)
 path = Path("/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/test.h5")
 with h5py.File(path, "r") as f :
     for patient in f.keys() :
-        print(torch.tensor(np.array(f[patient]['proj'])).shape, torch.tensor(np.array(f[patient]['attmap'])).shape)
+        data = np.array(f[patient]['source'])
+
+        nifti_img = nib.Nifti1Image(data, affine = np.eye(4))
+        out = Path("/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images") / f"source_{patient}.nii.gz"
+        nib.save(nifti_img, out)
     sys.exit()
 
 
