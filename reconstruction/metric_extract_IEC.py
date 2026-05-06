@@ -6,8 +6,14 @@ import torch
 import numpy as np
 import matplotlib.pyplot as plt
 import h5py
+import SimpleITK as sitk
 from pathlib import Path
 from torch.utils.data import DataLoader
+
+def save_image(path,image_torch):
+    image_np = image_torch.cpu().numpy()
+    image_itk = sitk.GetImageFromArray(image_np)
+    sitk.WriteImage(image_itk, path)
 
 def split_list(alist, wanted_parts=1):
     length = len(alist)
@@ -22,9 +28,8 @@ with h5py.File(path, "r") as f :
     for patient in f.keys() :
         data = np.array(f[patient]['source'])
 
-        nifti_img = nib.Nifti1Image(data, affine = np.eye(4))
         out = Path("/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images") / f"source_{patient}.nii.gz"
-        nib.save(nifti_img, out)
+        save_image(out, torch.tensor(data))
     sys.exit()
 
 
