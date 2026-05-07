@@ -7,203 +7,179 @@ import matplotlib.pyplot as plt
 import h5py
 import SimpleITK as sitk
 from pathlib import Path
-import DL_utils
-
-def open_image(path):
-    image_itk = sitk.ReadImage(path)
-    image_np = sitk.GetArrayFromImage(image_itk)
-    return torch.from_numpy(image_np)
-
-def save_image(path,image_torch):
-    image_np = image_torch.cpu().numpy()
-    image_itk = sitk.GetImageFromArray(image_np)
-    sitk.WriteImage(image_itk, path)
-
-def NRMSE(img, ref):
-    rmse = torch.sqrt(torch.mean((ref - img) ** 2))
-    return rmse / torch.mean(torch.abs(ref))
-
-def NMAE(img, ref):
-    mae = torch.mean(torch.abs(ref - img))
-    return mae / torch.mean(torch.abs(ref))
-
-def PSNR(img, ref):
-    L = ref.max() - ref.min()
-    mse = torch.mean((ref - img) ** 2)
-    PSNR = 10 * torch.log10(L**2 / mse)
-    return PSNR
-
-def VAA(mask, img, src, percent=5):
-    mask = mask.bool()
-    img_masked = img[mask].float()
-    src_masked = src[mask].float()
-
-    relative_error = torch.abs(src_masked - img_masked) / (src_masked + 1e-8)
-    return (relative_error < percent / 100).float().mean()
-
-
-def RC(mask: torch.Tensor, img: torch.Tensor, src: torch.Tensor) -> float:
-    """
-    Calculate Recovery Coefficient (RC) using masked slicing.
-
-    Args:
-        img (torch.Tensor): Measured image.
-        src (torch.Tensor): Ground truth/source image.
-        mask (torch.Tensor): Boolean mask (same shape as img/src) indicating ROI.
-
-    Returns:
-        float: Recovery coefficient value.
-    """
-    # Ensure inputs are float and mask is boolean
-    img = img.float()
-    src = src.float()
-    mask = mask.bool()
-
-    # Slice using the mask
-    measured_vals = img[mask]
-    true_vals = src[mask]
-
-    true_sum = torch.sum(true_vals)
-
-    rc = torch.sum(measured_vals) / (true_sum + 1e-8)
-    return rc
+from utils.DL_utils import NRMSE, NMAE, PSNR, VAA, RC
+from utils.data_utils import save_image, open_image, HDF5Dataset
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~Global~Metrics~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
-
-VP_SG_PATH = Path("/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/test.h5")
-RM_NRMSE = []
-RM_NMAE = []
-RM_PSNR = []
-
-DATA_NRMSE = []
-DATA_NMAE = []
-DATA_PSNR = []
-
-with h5py.File(VP_SG_PATH, 'r') as f :
-    for patient in f.keys() : 
-
-        source = torch.tensor(np.array(f[patient]['source']), dtype= torch.float32)
-        RM = torch.tensor(np.array(f[patient]['RM']), dtype=torch.float32)
-
-        RM_NRMSE.append(NRMSE(RM, source))
-
-        RM_NMAE.append(NMAE(RM, source))
-
-        RM_PSNR.append(PSNR(RM, source))
-
-
-        directory = "/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images/Runet_Runet_MSE_60_5_VP_sg_overfitted_" + patient + ".nii.gz"
-        DATA_PATH = Path(directory)
-        tensor = open_image(DATA_PATH)
-
-
-        DATA_NRMSE.append(NRMSE(tensor,source))
-
-        DATA_NMAE.append(NMAE(tensor,source))
-
-        DATA_PSNR.append(PSNR(tensor,source))
+def global_metrics( DATA_PATH , IMG_PATH, NET_NAME  , RM = False ) :
+    """
+    Return a dict composed of the list of the global metrics (NRMSE, NMAE, PSNR) for all patients.
     
+    Args : 
+    DATA_PATH (Path) : The path to the data (where to find the source and RM results)
+    IMG_PATH (Path) : The output path of the net you want to evaluate (MUST BE TO THE FORM OF "IMG_PATHpatient_x.nii.gz")
+    NET_NAME (str) : Name of your network
+    RM (bool) : If you want to see the value of the metric for RM (IMG_Path is useless in that case)
+    
+    Returns : 
+    dict : a dictionnary of list of metric results for each patient (metric : list(patient))"""
+    if RM : 
+        RM_NRMSE = []
+        RM_NMAE = []
+        RM_PSNR = []
+    else :
+        DATA_NRMSE = []
+        DATA_NMAE = []
+        DATA_PSNR = []
 
-    RM_NRMSE = torch.stack(RM_NRMSE, dim = 0)
-    RM_NMAE = torch.stack(RM_NMAE, dim = 0)
-    RM_PSNR = torch.stack(RM_PSNR, dim = 0)
+    dataset = HDF5Dataset(DATA_PATH)
 
-    DATA_NRMSE = torch.stack(DATA_NRMSE, dim = 0)
-    DATA_NMAE = torch.stack(DATA_NMAE, dim = 0)
-    DATA_PSNR = torch.stack(DATA_PSNR, dim = 0)
+    L=[str(k) for k in range (45)].sort() #this list is indexed the same way as the patients in the data
 
-    print(f"RM NRMSE : {RM_NRMSE.mean()}")
-    print(f"RM NMAE : {RM_NMAE.mean()}")
-    print(f"RM PSNR : {RM_PSNR.mean()}dB")
-    print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
-    print(f"DATA NRMSE : {DATA_NRMSE.mean()}")
-    print(f"DATA NMAE : {DATA_NMAE.mean()}")
-    print(f"DATA PSNR : {DATA_PSNR.mean()}dB")
+    for idx in L : 
+
+        items = dataset.__getitem__(idx = 'patient_' + idx )
+
+        source = items["source"]
+        if RM : 
+            RM = items["RM"]
+
+            RM_NRMSE.append(NRMSE(RM, source))
+
+            RM_NMAE.append(NMAE(RM, source))
+
+            RM_PSNR.append(PSNR(RM, source))
+
+            RM_NRMSE = torch.stack(RM_NRMSE, dim = 0)
+            RM_NMAE = torch.stack(RM_NMAE, dim = 0)
+            RM_PSNR = torch.stack(RM_PSNR, dim = 0)
+
+            return ({'RM_NRMSE' : RM_NRMSE, 'RM_NMAE' : RM_NMAE, 'RM_PSNR' : RM_PSNR})
+
+        else : 
+            directory = IMG_PATH + "patient_" + idx + ".nii.gz" #Here you see the form of the IMG_PATH that can be use
+            DATA_PATH = Path(directory)
+            tensor = open_image(DATA_PATH)
+
+
+            DATA_NRMSE.append(NRMSE(tensor,source))
+
+            DATA_NMAE.append(NMAE(tensor,source))
+
+            DATA_PSNR.append(PSNR(tensor,source))
+        
+
+            DATA_NRMSE = torch.stack(DATA_NRMSE, dim = 0)
+            DATA_NMAE = torch.stack(DATA_NMAE, dim = 0)
+            DATA_PSNR = torch.stack(DATA_PSNR, dim = 0)
+
+            return ({ NET_NAME + '_NRMSE' : DATA_NRMSE, NET_NAME + '_NMAE' : DATA_NMAE, NET_NAME + '_PSNR' : DATA_PSNR})
 
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~Local~Metrics~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
-RM_VAA = {  'mask_liver.nii.gz' : [],
-                    'mask_pancreas.nii.gz' : [],
-                    'mask_spleen.nii.gz' : [],
-                    'mask_gallbladder.nii.gz' : [],
-                    'mask_kidney.nii.gz' : [],
-                    #'mask_lesions.nii.gz' : []
-                    }
-RM_RC = {  'mask_liver.nii.gz' : [],
-                    'mask_pancreas.nii.gz' : [],
-                    'mask_spleen.nii.gz' : [],
-                    'mask_gallbladder.nii.gz' : [],
-                    'mask_kidney.nii.gz' : [],
-                    #'mask_lesions.nii.gz' : []
-                    }
 
-DATA_VAA = {  'mask_liver.nii.gz' : [],
-                    'mask_pancreas.nii.gz' : [],
-                    'mask_spleen.nii.gz' : [],
-                    'mask_gallbladder.nii.gz' : [],
-                    'mask_kidney.nii.gz' : [],
-                    #'mask_lesions.nii.gz' : []
-                    }
-DATA_RC = {  'mask_liver.nii.gz' : [],
-                    'mask_pancreas.nii.gz' : [],
-                    'mask_spleen.nii.gz' : [],
-                    'mask_gallbladder.nii.gz' : [],
-                    'mask_kidney.nii.gz' : [],
-                    #'mask_lesions.nii.gz' : []
-                    }
+def local_metrics( DATA_PATH, IMG_PATH, NET_NAME,  RM=False) :
+    """Return a dict composed of the list of the local metrics (VAA, RC) for all patients,
+    the mask used are : liver, pancreas, gallbladder and kidney (lesions are comming) 
+    
+    Args : 
+    DATA_PATH (Path) : The path to the data (where to find the source and RM results)
+    IMG_PATH (Path) : The output path of the net you want to evaluate (MUST BE TO THE FORM OF "IMG_PATHpatient_x.nii.gz")
+    NET_NAME (str) : Name of your network
+    RM (bool) : If you want to see the value of the metric for RM (IMG_Path is useless in that case)
+    
+    Returns : 
+    dict : a dictionnary of list of metric results for each patient (metric : list(patient))
+    """
 
-with h5py.File(VP_SG_PATH, 'r') as f :
-    print(f[patient]['segmentation'].keys())
-    for patient in f.keys() :
+    if RM :
+        RM_VAA = {  'mask_liver.nii.gz' : [],
+                            'mask_pancreas.nii.gz' : [],
+                            'mask_spleen.nii.gz' : [],
+                            'mask_gallbladder.nii.gz' : [],
+                            'mask_kidney.nii.gz' : [],
+                            #'mask_lesions.nii.gz' : []
+                            }
+        RM_RC = {  'mask_liver.nii.gz' : [],
+                            'mask_pancreas.nii.gz' : [],
+                            'mask_spleen.nii.gz' : [],
+                            'mask_gallbladder.nii.gz' : [],
+                            'mask_kidney.nii.gz' : [],
+                            #'mask_lesions.nii.gz' : []
+                            }
+        
+    else : 
+        DATA_VAA = {  'mask_liver.nii.gz' : [],
+                            'mask_pancreas.nii.gz' : [],
+                            'mask_spleen.nii.gz' : [],
+                            'mask_gallbladder.nii.gz' : [],
+                            'mask_kidney.nii.gz' : [],
+                            #'mask_lesions.nii.gz' : []
+                            }
+        DATA_RC = {  'mask_liver.nii.gz' : [],
+                            'mask_pancreas.nii.gz' : [],
+                            'mask_spleen.nii.gz' : [],
+                            'mask_gallbladder.nii.gz' : [],
+                            'mask_kidney.nii.gz' : [],
+                            #'mask_lesions.nii.gz' : []
+                            }
+    dataset = HDF5Dataset(DATA_PATH)
 
-        source = torch.tensor(np.array(f[patient]['source']), dtype= torch.float32)
-        RM = torch.tensor(np.array(f[patient]['RM']), dtype=torch.float32)
+    L=[str(k) for k in range (45)].sort() #this list is indexed the same way as the patients in the data
 
-        directory = "/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images/Runet_Runet_MSE_60_5_VP_sg_overfitted_" + patient + ".nii.gz"
-        DATA_PATH = Path(directory)
-        tensor = open_image(DATA_PATH)
+    for idx in L : 
+
+
+        items = dataset.__getitem__(idx = 'patient_' + idx)
+
+        source = items["source"]
+
+        if RM :
+            RM = items["RM"]
+
+        else :
+            directory = IMG_PATH + 'patient_' + idx + ".nii.gz"
+            DATA_PATH = Path(directory)
+            tensor = open_image(DATA_PATH)
 
         for mask in ['mask_liver.nii.gz','mask_pancreas.nii.gz','mask_spleen.nii.gz','mask_gallbladder.nii.gz','mask_kidney.nii.gz'] :
 
             if mask == 'mask_kidney.nii.gz' : 
-                tensor_mask = torch.tensor(np.array(f[patient]['segmentation']['mask_kidney_right.nii.gz']),dtype=torch.float32) + torch.tensor(np.array(f[patient]['segmentation']['mask_kidney_left.nii.gz']),dtype=torch.float32)
+                idx_mask1 = items["masks_name"].index('mask_kidney_left.nii.gz')
+                idx_mask2 = items["masks_name"].index('mask_kidney_right.nii.gz')
+                tensor_mask = items["masks"][idx_mask1] + items["masks"][idx_mask2]
 
             elif mask == 'mask_lesions.nii.gz' : 
+                None #this possibility is not done rn
 
-                L = [torch.tensor(np.array(f[patient]['segmentation']['mask_lesion_0.nii.gz']), dtype = torch.float32),
-                     torch.tensor(np.array(f[patient]['segmentation']['mask_lesion_1.nii.gz']), dtype = torch.float32),
-                     torch.tensor(np.array(f[patient]['segmentation']['mask_lesion_2.nii.gz']), dtype = torch.float32),
-                     torch.tensor(np.array(f[patient]['segmentation']['mask_lesion_3.nii.gz']), dtype = torch.float32),
-                     torch.tensor(np.array(f[patient]['segmentation']['mask_lesion_4.nii.gz']), dtype = torch.float32)]
-                L = torch.stack(L, dim=0)
-                tensor_mask = torch.sum(L, dim = 0)
             else : 
-                tensor_mask = torch.tensor(np.array(f[patient]['segmentation'][mask]), dtype=torch.float32)
+                idx_mask = items["masks_name"].index(mask)
+                tensor_mask = items["masks"][idx_mask]
             
-            RM_VAA[mask].append(VAA(tensor_mask, RM, source))
+            if RM : 
+                RM_VAA[mask].append(VAA(tensor_mask, RM, source))
+                RM_RC[mask].append(RC(tensor_mask, RM, source))
 
-            DATA_VAA[mask].append(VAA(tensor_mask, tensor, source))
+            else :
+                DATA_RC[mask].append(RC(tensor_mask, tensor, source))
+                DATA_VAA[mask].append(VAA(tensor_mask, tensor, source))
+    if RM : 
+        for mask in RM_RC.keys() :
 
-            RM_RC[mask].append(RC(tensor_mask, RM, source))
+            RM_VAA[mask] = torch.stack(RM_VAA[mask], dim=0)
+            RM_RC[mask] = torch.stack(RM_RC[mask], dim=0)
 
-            DATA_RC[mask].append(RC(tensor_mask, tensor, source))
-    
-    for mask in DATA_RC.keys() :
+        return ({'RM_VAA' : RM_VAA, 'RM_RC' : RM_RC})
+    else :
+        for mask in DATA_RC.keys() :
+            DATA_VAA[mask] = torch.stack(DATA_VAA[mask], dim=0)
+            DATA_RC[mask] = torch.stack(DATA_RC[mask], dim=0)
 
-        RM_VAA[mask] = torch.stack(RM_VAA[mask], dim=0)
-        RM_RC[mask] = torch.stack(RM_RC[mask], dim=0)
-        DATA_VAA[mask] = torch.stack(DATA_VAA[mask], dim=0)
-        DATA_RC[mask] = torch.stack(DATA_RC[mask], dim=0)
-
-        print(f"_________________________{mask}____________________")
-        print(f"RM VAA for {mask} is : {RM_VAA[mask].mean()}")
-        print(f"RM RC for {mask} is {RM_RC[mask].mean()}")
-        print("~~~~~~~~~~~~~~~~~~")
-        print(f"DATA VAA for {mask} is : {DATA_VAA[mask].mean()}")
-        print(f"DATA RC for {mask} is {DATA_RC[mask].mean()}")
-
+        return({NET_NAME + '_VAA' : DATA_VAA, NET_NAME + '_RC' : DATA_RC})
 
 
-            
+
+
+
 
 
 

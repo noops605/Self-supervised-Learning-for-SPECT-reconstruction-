@@ -1,0 +1,57 @@
+import torch
+import numpy as np
+import matplotlib.pyplot as plt
+import h5py
+import SimpleITK as sitk
+from pathlib import Path
+import pandas as pd
+from metric_extract_VP_sg import global_metrics, local_metrics
+
+
+DATA_PATH = Path('/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/test.h5')
+IMG_PATH = Path('/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images/Runet_Runet_MSE_60_5_VP_sg_overfitted_')
+NET_NAME = 'Runet_Runet_MSE'
+#Generating the table of choosen Data reconstruction compare to Osem reconstruction
+
+global_dict_data = global_metrics(DATA_PATH = DATA_PATH, IMG_PATH = IMG_PATH, NET_NAME=NET_NAME)
+local_dict_data = local_metrics(DATA_PATH = DATA_PATH, IMG_PATH = IMG_PATH, NET_NAME=NET_NAME)
+
+global_dict_RM = global_metrics(DATA_PATH = DATA_PATH, IMG_PATH = None, NET_NAME=None, RM = True)
+local_dict_RM = local_metrics(DATA_PATH = DATA_PATH, IMG_PATH = None, NET_NAME=None,  RM = True)
+
+reconstructor_list = [NET_NAME, 'RM']
+metric_list = ['PSNR', 'NRMSE', 'NMAE']
+
+n_metrics = len(metric_list)
+n_recon = len(reconstructor_list)
+
+L_metric_dataframe = []
+for k in range (n_recon) : 
+    L_metric_dataframe += metric_list
+
+L_recon_dataframe = []
+for k in range (n_metrics) :
+    L_recon_dataframe += reconstructor_list
+
+metric_values = []
+for metric in metric_list :
+    for recon in reconstructor_list : 
+        if recon == 'RM' : 
+            metric_values.append(torch.mean(global_dict_RM['RM_' + metric]))
+        else :
+            metric_values.append(torch.mean(global_dict_data[ recon +'_'+ metric ]))
+        
+
+
+dataframe_global_dict = { 'metric' : L_metric_dataframe,
+                          'reconstructor' : L_recon_dataframe,
+                           'values' : metric_values}
+
+df = pd.DataFrame(dataframe_global_dict)
+table = df.pivot_table(index='metric',
+                       columns='reconstructor',
+                       values='values')
+
+print(table)
+
+
