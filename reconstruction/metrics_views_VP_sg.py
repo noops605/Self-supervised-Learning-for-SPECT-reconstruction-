@@ -57,6 +57,10 @@ def local_metric_table(DATA_PATH, IMG_PATH, NET_NAME):
 
 print(local_metric_table(DATA_PATH, IMG_PATH, NET_NAME))
 
+
+
+
+
 def local_metric_table_local(DATA_PATH, IMG_PATH, NET_NAME): 
     #Generating the table of choosen Data reconstruction compare to Osem reconstruction
 
@@ -64,4 +68,56 @@ def local_metric_table_local(DATA_PATH, IMG_PATH, NET_NAME):
     local_dict_RM = local_metrics(DATA_PATH = DATA_PATH, IMG_PATH = None, NET_NAME=None,  RM = True)
     
     reconstructor_list = [NET_NAME, 'RM']
-   organ_list = ['Liver', 'Kidney', 'Spleen']
+    organ_list = ['liver', 'kidney', 'spleen', 'gallbladder']
+    metric_list = ['VAA', 'RC']
+    table_list = []
+
+    for metric in metric_list:
+
+        L_recon_dataframe = []
+        L_organ_dataframe = []
+
+        for recon in reconstructor_list:
+            for organ in organ_list:
+                L_recon_dataframe.append(recon)
+                L_organ_dataframe.append(organ)
+        
+        metric_values = []
+
+        for recon in reconstructor_list:
+            for organ in organ_list:
+                if recon == 'RM':
+                    metric_values.append(float(torch.mean(local_dict_RM['RM_' + metric]['mask_' + organ + '.nii.gz'])))
+                else:
+                    metric_values.append(float(torch.mean(local_dict_data[ NET_NAME + '_' + metric]['mask_' + organ + '.nii.gz'])))
+
+                    
+        dataframe_local_dict = {'reconstructor' : L_recon_dataframe,
+                                'organ' : L_organ_dataframe,
+                                'values' : metric_values}
+
+        df = pd.DataFrame(dataframe_local_dict)
+        table = df.pivot_table(index='organ',
+                            columns='reconstructor',
+                            values='values')
+        table_list.append(table)
+
+    df1 = table_list[0]
+    df2 = table_list[1]
+
+    df1 = df1.add_prefix('VAA_')
+    df2 = df2.add_prefix('RC_')
+
+    final_table = pd.concat([df1, df2], axis=1)
+
+    return final_table
+
+print(local_metric_table_local(DATA_PATH, IMG_PATH, NET_NAME))
+
+
+
+
+
+
+
+

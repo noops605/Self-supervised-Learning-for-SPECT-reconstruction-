@@ -174,7 +174,7 @@ for NUM_PATIENT in range (45) :
     index = int(L[NUM_PATIENT])
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    with open("path.json") as j : 
+    with open("/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/path.json") as j : 
         cfg = Path(json.load(j)["state_dict"][NET])
         sino_path = Path(json.load(j)["jz"]["VP_single_activity"]["test_dir"])
         model_path = Path(json.load(j)["jz"]["VP_single_activity"]["models_dir"])
