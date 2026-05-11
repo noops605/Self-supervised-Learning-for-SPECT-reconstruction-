@@ -194,32 +194,31 @@ for NUM_PATIENT in range (45) :
 
     with h5py.File(sino_path, "r") as f :
 
-        with torch.no_grad():
                 
-            #overtfiting training loop 
-            for epoch in range (EPOCHS) :
-                recon = cloned(test_proj[index], test_system_matrix[index])
-                cloned_fp = Projection_CNN.apply(test_system_matrix[index][0], recon.squeeze(0).squeeze(0), "forward")
-                loss = loss_fn(cloned_fp,test_proj[index].squeeze(0).squeeze(0))
-                loss.backward()
-                optimizer.step()
-                optimizer.zero_grad()
+        #overtfiting training loop 
+        for epoch in range (EPOCHS) :
+            recon = cloned(test_proj[index], test_system_matrix[index])
+            cloned_fp = Projection_CNN.apply(test_system_matrix[index][0], recon.squeeze(0).squeeze(0), "forward")
+            loss = loss_fn(cloned_fp,test_proj[index].squeeze(0).squeeze(0))
+            loss.backward()
+            optimizer.step()
+            optimizer.zero_grad()
 
 
-                dict_LOSS['test_' + PATIENT + '_' + NET + '_' + str(EPOCHS)].append(loss.item())
-            with torch.no_grad() :
+            dict_LOSS['test_' + PATIENT + '_' + NET + '_' + str(EPOCHS)].append(loss.item())
+        with torch.no_grad() :
 
-                cloned.eval()
-
-
-                ones = torch.ones(128,128,128).to(device)
-                dict_NRMSE['test_' + PATIENT + '_' + NET + '_' + str(EPOCHS)].append(NRMSE(recon.squeeze(0).squeeze(0), ones, torch.tensor(np.array(f[PATIENT]['source'])).to(device)))
+            cloned.eval()
 
 
-                recon_overfitted = recon.squeeze(0).squeeze(0)
-                out = NET + str(EPOCHS) + '_VP_sg_overfitted_'  + PATIENT + ".nii.gz"
-                save_image(Path("/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/apply_img/overfitted_recon")/out, recon_overfitted)
+            ones = torch.ones(128,128,128).to(device)
+            dict_NRMSE['test_' + PATIENT + '_' + NET + '_' + str(EPOCHS)].append(NRMSE(recon.squeeze(0).squeeze(0), ones, torch.tensor(np.array(f[PATIENT]['source'])).to(device)))
 
 
-                #torch.save(dict_LOSS['test_' + PATIENT + '_' + NET + '_' + str(EPOCHS)], model_path / ("loss_" + PATIENT + "_" + NET + "_" + str(EPOCHS) + ".pth"))
-                #torch.save(dict_NRMSE['test_' + PATIENT + '_' + NET + '_' + str(EPOCHS)], model_path / ("nrmse_" + PATIENT + "_" + NET + "_" + str(EPOCHS) + ".pth"))
+            recon_overfitted = recon.squeeze(0).squeeze(0)
+            out = NET + str(EPOCHS) + '_VP_sg_overfitted_'  + PATIENT + ".nii.gz"
+            save_image(Path("/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/apply_img/overfitted_recon")/out, recon_overfitted)
+
+
+            #torch.save(dict_LOSS['test_' + PATIENT + '_' + NET + '_' + str(EPOCHS)], model_path / ("loss_" + PATIENT + "_" + NET + "_" + str(EPOCHS) + ".pth"))
+            #torch.save(dict_NRMSE['test_' + PATIENT + '_' + NET + '_' + str(EPOCHS)], model_path / ("nrmse_" + PATIENT + "_" + NET + "_" + str(EPOCHS) + ".pth"))
