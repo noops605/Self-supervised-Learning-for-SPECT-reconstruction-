@@ -164,7 +164,7 @@ dict_NRMSE = {}
 
 L = [str(k) for k in range (45)]
 L.sort()
-NET = "Runet_Runet_MSE_60_"
+NET = "Runet_Runet_MSE_60"
 EPOCHS = 20
 #NUM_PATIENT = 12
 

@@ -15,8 +15,8 @@ def global_metrics( DATA_PATH , IMG_PATH, NET_NAME  , RM = False ) :
     Return a dict composed of the list of the global metrics (NRMSE, NMAE, PSNR) for all patients.
     
     Args : 
-    DATA_PATH (Path) : The path to the data (where to find the source and RM results)
-    IMG_PATH (Path) : The output path of the net you want to evaluate (MUST BE TO THE FORM OF "IMG_PATHpatient_x.nii.gz")
+    DATA_PATH (str) : The path to the data (where to find the source and RM results)
+    IMG_PATH (str) : The output path of the net you want to evaluate (MUST BE TO THE FORM OF "IMG_PATHpatient_x.nii.gz")
     NET_NAME (str) : Name of your network
     RM (bool) : If you want to see the value of the metric for RM (IMG_Path is useless in that case)
     
@@ -31,23 +31,23 @@ def global_metrics( DATA_PATH , IMG_PATH, NET_NAME  , RM = False ) :
         DATA_NMAE = []
         DATA_PSNR = []
 
-    dataset = HDF5Dataset(DATA_PATH)
+    dataset = HDF5Dataset(Path(DATA_PATH))
 
-    L=[str(k) for k in range (45)].sort() #this list is indexed the same way as the patients in the data
+    L=sorted([str(k) for k in range (45)]) #this list is indexed the same way as the patients in the data
 
     for idx in L : 
 
-        items = dataset.__getitem__(idx = 'patient_' + idx )
+        items = dataset.__getitem__(idx = int(idx) )
 
         source = items["source"]
         if RM : 
-            RM = items["RM"]
+            RM_items = items["RM"]
 
-            RM_NRMSE.append(NRMSE(RM, source))
+            RM_NRMSE.append(NRMSE(RM_items, source))
 
-            RM_NMAE.append(NMAE(RM, source))
+            RM_NMAE.append(NMAE(RM_items, source))
 
-            RM_PSNR.append(PSNR(RM, source))
+            RM_PSNR.append(PSNR(RM_items, source))
 
             RM_NRMSE = torch.stack(RM_NRMSE, dim = 0)
             RM_NMAE = torch.stack(RM_NMAE, dim = 0)
@@ -82,8 +82,8 @@ def local_metrics( DATA_PATH, IMG_PATH, NET_NAME,  RM=False) :
     the mask used are : liver, pancreas, gallbladder and kidney (lesions are comming) 
     
     Args : 
-    DATA_PATH (Path) : The path to the data (where to find the source and RM results)
-    IMG_PATH (Path) : The output path of the net you want to evaluate (MUST BE TO THE FORM OF "IMG_PATHpatient_x.nii.gz")
+    DATA_PATH (str) : The path to the data (where to find the source and RM results)
+    IMG_PATH (str) : The output path of the net you want to evaluate (MUST BE TO THE FORM OF "IMG_PATHpatient_x.nii.gz")
     NET_NAME (str) : Name of your network
     RM (bool) : If you want to see the value of the metric for RM (IMG_Path is useless in that case)
     
@@ -122,19 +122,19 @@ def local_metrics( DATA_PATH, IMG_PATH, NET_NAME,  RM=False) :
                             'mask_kidney.nii.gz' : [],
                             #'mask_lesions.nii.gz' : []
                             }
-    dataset = HDF5Dataset(DATA_PATH)
+    dataset = HDF5Dataset(Path(DATA_PATH))
 
-    L=[str(k) for k in range (45)].sort() #this list is indexed the same way as the patients in the data
+    L=sorted([str(k) for k in range (45)]) #this list is indexed the same way as the patients in the data
 
     for idx in L : 
 
 
-        items = dataset.__getitem__(idx = 'patient_' + idx)
+        items = dataset.__getitem__(idx = int(idx))
 
         source = items["source"]
 
         if RM :
-            RM = items["RM"]
+            RM_items = items["RM"]
 
         else :
             directory = IMG_PATH + 'patient_' + idx + ".nii.gz"
@@ -156,8 +156,8 @@ def local_metrics( DATA_PATH, IMG_PATH, NET_NAME,  RM=False) :
                 tensor_mask = items["masks"][idx_mask]
             
             if RM : 
-                RM_VAA[mask].append(VAA(tensor_mask, RM, source))
-                RM_RC[mask].append(RC(tensor_mask, RM, source))
+                RM_VAA[mask].append(VAA(tensor_mask, RM_items, source))
+                RM_RC[mask].append(RC(tensor_mask, RM_items, source))
 
             else :
                 DATA_RC[mask].append(RC(tensor_mask, tensor, source))
