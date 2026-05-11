@@ -9,16 +9,21 @@ from reconstruction.metric_extract_VP_sg import global_metrics, local_metrics
 
 
 DATA_PATH = '/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/test.h5'
-IMG_PATH = '/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images/Runet_Runet_MSE_60_5_VP_sg_overfitted_'
-NET_NAME = 'Runet_Runet_MSE'
+IMG_PATH = ['/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images/Runet_Runet_MSE_60_5_VP_sg',
+            '/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images/Runet_Runet_MSE_6020_VP_sg_overfitted_',
+            '/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images/Runet_Runet_MSE_60_5_VP_sg_overfitted_']
+NET_NAME = [ 'Runet_Runet_MSE','Runet_Runet_MSE_5','Runet_Runet_MSE_20']
 
-def local_metric_table(DATA_PATH, IMG_PATH, NET_NAME): 
+def global_metric_table(DATA_PATH, IMG_PATH, NET_NAME): 
     #Generating the table of choosen Data reconstruction compare to Osem reconstruction
 
-    global_dict_data = global_metrics(DATA_PATH = DATA_PATH, IMG_PATH = IMG_PATH, NET_NAME=NET_NAME)
+    global_dict_data = []
+
+    for k in range (len(IMG_PATH)) :
+        global_dict_data.append(global_metrics(DATA_PATH = DATA_PATH, IMG_PATH = IMG_PATH[k], NET_NAME=NET_NAME[k]))
     global_dict_RM = global_metrics(DATA_PATH = DATA_PATH, IMG_PATH = None, NET_NAME=None, RM = True)
 
-    reconstructor_list = [NET_NAME, 'RM']
+    reconstructor_list = NET_NAME + ['RM']
     metric_list = ['PSNR', 'NRMSE', 'NMAE']
 
     n_metrics = len(metric_list)
@@ -36,11 +41,11 @@ def local_metric_table(DATA_PATH, IMG_PATH, NET_NAME):
 
     metric_values = []
     for metric in metric_list:
-        for recon in reconstructor_list:
+        for i, recon in enumerate(reconstructor_list):
             if recon == 'RM':
                 metric_values.append(float(torch.mean(global_dict_RM['RM_' + metric])))
             else:
-                metric_values.append(float(torch.mean(global_dict_data[recon + '_' + metric])))
+                metric_values.append(float(torch.mean(global_dict_data[i][recon + '_' + metric])))
 
             
 
@@ -55,19 +60,21 @@ def local_metric_table(DATA_PATH, IMG_PATH, NET_NAME):
                         values='values')
     return table
 
-print(local_metric_table(DATA_PATH, IMG_PATH, NET_NAME))
+print(global_metric_table(DATA_PATH, IMG_PATH, NET_NAME))
 
 
 
 
 
-def local_metric_table_local(DATA_PATH, IMG_PATH, NET_NAME): 
+def local_metric_table(DATA_PATH, IMG_PATH, NET_NAME): 
     #Generating the table of choosen Data reconstruction compare to Osem reconstruction
 
-    local_dict_data = local_metrics(DATA_PATH = DATA_PATH, IMG_PATH = IMG_PATH, NET_NAME=NET_NAME)
+    local_dict_data = []
+    for k in range (len(IMG_PATH)) :
+        local_dict_data.append(local_metrics(DATA_PATH = DATA_PATH, IMG_PATH = IMG_PATH[k], NET_NAME=NET_NAME[k]))
     local_dict_RM = local_metrics(DATA_PATH = DATA_PATH, IMG_PATH = None, NET_NAME=None,  RM = True)
     
-    reconstructor_list = [NET_NAME, 'RM']
+    reconstructor_list = NET_NAME + ['RM']
     organ_list = ['liver', 'kidney', 'spleen', 'gallbladder']
     metric_list = ['VAA', 'RC']
     table_list = []
@@ -84,14 +91,14 @@ def local_metric_table_local(DATA_PATH, IMG_PATH, NET_NAME):
         
         metric_values = []
 
-        for recon in reconstructor_list:
+        for i, recon in enumerate(reconstructor_list):
             for organ in organ_list:
                 if recon == 'RM':
                     metric_values.append(float(torch.mean(local_dict_RM['RM_' + metric]['mask_' + organ + '.nii.gz'])))
                 else:
-                    metric_values.append(float(torch.mean(local_dict_data[ NET_NAME + '_' + metric]['mask_' + organ + '.nii.gz'])))
+                    metric_values.append(float(torch.mean(local_dict_data[i][NET_NAME[i] + '_' + metric]['mask_' + organ + '.nii.gz'])))
 
-                    
+
         dataframe_local_dict = {'reconstructor' : L_recon_dataframe,
                                 'organ' : L_organ_dataframe,
                                 'values' : metric_values}
@@ -112,8 +119,15 @@ def local_metric_table_local(DATA_PATH, IMG_PATH, NET_NAME):
 
     return final_table
 
-print(local_metric_table_local(DATA_PATH, IMG_PATH, NET_NAME))
+print(local_metric_table(DATA_PATH, IMG_PATH, NET_NAME))
 
+def dataframe_to_latex(df):
+    return df.to_latex(index=True, 
+                       escape=False, 
+                       column_format='|' + 'c|' * (len(df.columns) + 1),
+                       bold_rows=True)
+
+print(dataframe_to_latex(global_metric_table(DATA_PATH, IMG_PATH, NET_NAME)))
 
 
 

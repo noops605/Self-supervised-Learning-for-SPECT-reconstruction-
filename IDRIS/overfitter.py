@@ -165,9 +165,9 @@ dict_NRMSE = {}
 L = [str(k) for k in range (45)]
 L.sort()
 NET = "Runet_Runet_MSE_60"
-EPOCHS = 20
+EPOCHS = 50
 #NUM_PATIENT = 12
-
+start_time = time.time()
 for NUM_PATIENT in range (45) : 
 
     PATIENT = 'patient_'+ str(NUM_PATIENT)
@@ -196,6 +196,7 @@ for NUM_PATIENT in range (45) :
 
                 
         #overtfiting training loop 
+
         for epoch in range (EPOCHS) :
             recon = cloned(test_proj[index], test_system_matrix[index])
             cloned_fp = Projection_CNN.apply(test_system_matrix[index][0], recon.squeeze(0).squeeze(0), "forward")
@@ -218,7 +219,8 @@ for NUM_PATIENT in range (45) :
             recon_overfitted = recon.squeeze(0).squeeze(0)
             out = NET + str(EPOCHS) + '_VP_sg_overfitted_'  + PATIENT + ".nii.gz"
             save_image(Path("/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/apply_img/overfitted_recon")/out, recon_overfitted)
-
+end_time = time.time()
+print(f"Time for overfitting : {end_time - start_time} seconds")
 
             #torch.save(dict_LOSS['test_' + PATIENT + '_' + NET + '_' + str(EPOCHS)], model_path / ("loss_" + PATIENT + "_" + NET + "_" + str(EPOCHS) + ".pth"))
             #torch.save(dict_NRMSE['test_' + PATIENT + '_' + NET + '_' + str(EPOCHS)], model_path / ("nrmse_" + PATIENT + "_" + NET + "_" + str(EPOCHS) + ".pth"))
