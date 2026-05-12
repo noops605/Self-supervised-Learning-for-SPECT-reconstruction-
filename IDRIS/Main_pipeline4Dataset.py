@@ -190,7 +190,7 @@ class Sino_Net(nn.Module):
 
 
 class Reconstruction():
-    def __init__(self):
+    def __init__(self, DATA_DIR, MODELS_DIR, TEST_DIR) -> None:
         self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         self.input_path = Path(DATA_DIR)
         self.output_path = Path(MODELS_DIR)
@@ -215,7 +215,7 @@ class Reconstruction():
         self.src = None
 
     
-    def train(self, epochs, directory, file_name) : 
+    def train(self, epochs, directory, file_name, load_weights = None) : 
 
         loss_name = 'MSE'
         self.cnn1 = RUNet()
@@ -233,7 +233,14 @@ class Reconstruction():
         self.LOSS[name] = []
         self.NRMSE[name] = []
 
-        self.recon_img = Sino_Net().to(self.device)
+        if load_weights != None : 
+
+            self.recon_img = Sino_Net().to(self.device)
+            state = torch.load(load_weights, map_location=self.device)
+            self.recon_img.load_state_dict(state)
+        else : 
+            self.recon_img = Sino_Net().to(self.device)
+
         optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
         loss_fn = torch.nn.MSELoss()
         self.recon_img.train()
@@ -349,6 +356,7 @@ def main():
     train_parser.add_argument("--name", type = str, required = True, help = "Output file name")
     train_parser.add_argument("--env", type=str, choices=["local","jz"], default="local", required=True, help="What environment whould you like to train on ? -'local' or 'jz'")
     train_parser.add_argument("--data", type=str, choices = ["IEC_EXP", "VP_0", "VP_1", "VP_2", "VP_3", "VP_single_activity"], required=True, help= "On which Patient whould you like to train on ?")
+    train_parser.add_argument("--load_weights", type=str, default=None, help="Path to the weights to load for the model before training, if you don't want to load any weight write nothing")
     #train_parser.add_argument("--mask", type=str, choices= [None, "mask_colon", "mask_duodenum", "mask_gallbladder", "mask_kidney_left",
     #                                                       "mask_kidney_right", "mask_lession_0", "mask_lession_1", "mask_lession_2", 
     #                                                      "mask_lession_3", "mask_lession_4", "mask_lession_5", "mask_lession_6" ,
@@ -377,11 +385,11 @@ def main():
     else : 
         MASK_DIR = True #cfg[str(args.mask)]
 
-    app = Reconstruction()
+    app = Reconstruction(DATA_DIR=DATA_DIR, MODELS_DIR=MODELS_DIR, TEST_DIR=TEST_DIR)
     directory = Path(cfg["output_main"])
 
     if args.command == "train":
-        app.train(args.epochs, directory, args.name)
+        app.train(args.epochs, directory, args.name, load_weights=args.load_weights)
 
 
 if __name__ == "__main__":
