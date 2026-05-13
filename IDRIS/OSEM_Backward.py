@@ -291,7 +291,7 @@ class Sino_Net(nn.Module):
             bp_norm = torch.stack(L_bp,dim=0).unsqueeze(1)
         else :
             bp = MLEM(sino = cnn_sino.squeeze(0).squeeze(0), matrix = self.physic)
-            bp_norm = (bp_norm - torch.mean(bp_norm))/(torch.var(bp_norm) + 1e-6)
+            bp_norm = (bp - torch.mean(bp))/(torch.var(bp) + 1e-6)
 
         cnn_bp = self.cnn2(bp_norm.unsqueeze(0).unsqueeze(0))
     
