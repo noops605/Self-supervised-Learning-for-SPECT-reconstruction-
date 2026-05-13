@@ -22,6 +22,8 @@ from pytomography.projectors.SPECT import SPECTSystemMatrix
 from pytomography.transforms.SPECT import SPECTAttenuationTransform, SPECTPSFTransform
 from pytomography.metadata.SPECT import SPECTObjectMeta, SPECTProjMeta
 from pytomography.io.SPECT import dicom
+from pytomography.likelihoods import PoissonLogLikelihood
+from pytomography.algorithms.preconditioned_gradient_ascent import OSEM
 from pytomography.metadata.SPECT import spect_metadata
 from Metrics_IEC import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
 from Metrics_VP import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
@@ -51,6 +53,8 @@ def save_image(path,image_torch):
     image_np = image_torch.cpu().numpy().astype(np.float32)
     image_itk = sitk.GetImageFromArray(image_np)
     sitk.WriteImage(image_itk, path)
+
+
 
 def init(input_path):
     r"""Initialize the reconstruction system for the IEC patient . That includes the load
@@ -174,7 +178,7 @@ def init(input_path):
             proj2proj_transforms = [],                                      # use system_matrix.forward/system_matrix.backward to do Ax/A^Ty
             object_meta = object_meta,
             proj_meta = proj_meta)
-        return (system_matrix, proj)
+        return (system_matrix, proj.unsqueeze(0).unsqueeze(0).to(device)) # proj.shape = (1,1,theta,x,y)
 
 class Projection_CNN(torch.autograd.Function):
     r"""Redefine the projection operation for use in a CNN. It enables the autograd functionality for the projection operation."""
@@ -212,7 +216,47 @@ class Projection_CNN(torch.autograd.Function):
             grad_input = ctx.matrix.backward(grad_output)
 
         return None, grad_input, None
+
+
+def MLEM(sino, matrix, n_iters=10, eps=1e-8, x0=None):
+    """
+    MLEM utilisant Projection_CNN pour forward/backward.
     
+    y : sinogramme (tensor)
+    matrix : opérateur (définit forward et backward)
+    n_iters : nombre d'itérations
+    """
+    
+    # initialisation
+    if x0 is None:
+        x = torch.ones_like(
+            Projection_CNN.apply(matrix, sino, "backward")
+        )  # A^T y donne la bonne taille
+    else:
+        x = x0.clone()
+
+    # pré-calcul A^T 1 (normalisation)
+    ones = torch.ones_like(sino)
+    AT1 = Projection_CNN.apply(matrix, ones, "backward") + eps
+
+    # boucle MLEM
+    for _ in range(n_iters):
+
+        # projection : Ax
+        Ax = Projection_CNN.apply(matrix, x, "forward") + eps
+
+        # ratio : y / Ax
+        ratio = sino / Ax
+
+        # backprojection : A^T (y/Ax)
+        AT_ratio = Projection_CNN.apply(matrix, ratio, "backward")
+
+        # mise à jour multiplicative
+        x = x * (AT_ratio / AT1)
+
+    return x
+
+
 class Sino_Net(nn.Module):
     r"""Define the CNN Net and a ramp filter in order to denoise the Poisson noise directly from the Sinogramm"""
     def __init__(self, proj, sigma_scale,physic):
@@ -225,8 +269,8 @@ class Sino_Net(nn.Module):
         else : 
             self.batch_size = 1
 
-        self.cnn = RUNet(batch_size=self.batch_size)
-        self.cnn2 = RUNet(batch_size=self.batch_size)
+        self.cnn = RUNet()
+        self.cnn2 = RUNet()
         self.relu = nn.ReLU()
         self.sigma_scale = sigma_scale
         self.physic = physic
@@ -246,11 +290,10 @@ class Sino_Net(nn.Module):
                 L_bp.append(bp_norm)
             bp_norm = torch.stack(L_bp,dim=0).unsqueeze(1)
         else :
-            bp = Projection_CNN.apply(self.physic, cnn_sino, "backward")
-            bp_norm = bp / (self.sens_image + 1e-6)
+            bp = MLEM(sino = cnn_sino.squeeze(0).squeeze(0), matrix = self.physic)
             bp_norm = (bp_norm - torch.mean(bp_norm))/(torch.var(bp_norm) + 1e-6)
 
-        cnn_bp = self.cnn2(bp_norm)
+        cnn_bp = self.cnn2(bp_norm.unsqueeze(0).unsqueeze(0))
     
 
         return cnn_bp
@@ -351,7 +394,7 @@ class Reconstruction():
         for proj in data:
             for ep in range(epochs):
                 if self.batch_size == 1 :
-                    recon = self.recon_img(proj) 
+                    recon = self.recon_img(proj).squeeze(0).squeeze(0) 
                     rec_fp = Projection_CNN.apply(self.system_matrix, recon, "forward")
                     loss = loss_fn(rec_fp, proj)
                 else : 
@@ -447,7 +490,7 @@ class Reconstruction():
                         return
 
                 # sino = self.fbpnet(self.proj)
-                filtred_bp = self.recon_img(self.proj)
+                filtred_bp = self.recon_img(self.proj).squeeze(0).squeeze(0)
                 recon = filtred_bp * torch.pi / self.system_matrix.proj_meta.shape[0]
                 out = name + ".nii.gz"
 
