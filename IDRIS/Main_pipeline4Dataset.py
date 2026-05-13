@@ -236,7 +236,7 @@ class Reconstruction():
         if load_weights != None : 
 
             self.recon_img = Sino_Net().to(self.device)
-            state = torch.load(load_weights, map_location=self.device)
+            state = torch.load(str(load_weights), map_location=self.device)
             self.recon_img.load_state_dict(state)
         else : 
             self.recon_img = Sino_Net().to(self.device)
