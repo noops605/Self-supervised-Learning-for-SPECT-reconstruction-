@@ -121,12 +121,133 @@ def local_metric_table(DATA_PATH, IMG_PATH, NET_NAME):
 
 print(local_metric_table(DATA_PATH, IMG_PATH, NET_NAME))
 
-def dataframe_to_latex(df):
-    return df.to_latex(index=True, 
-                       escape=False, 
-                       column_format='|' + 'c|' * (len(df.columns) + 1),
-                       bold_rows=True)
 
+import pandas as pd
+
+
+def dataframe_to_latex(
+    df: pd.DataFrame,
+    mode: str = "global",
+    caption: str = "Table caption",
+    label: str = "tab:my_table",
+    float_format: str = "%.3f",
+) -> str:
+    """
+    Convert a pandas DataFrame into clean LaTeX table(s) for Overleaf.
+
+    Parameters
+    ----------
+    df : pd.DataFrame
+        DataFrame to convert.
+
+    mode : str
+        Either:
+        - "global" : one single table
+        - "local"  : automatically split into VAA and RC tables
+
+    caption : str
+        Caption of the table.
+
+    label : str
+        Label for referencing the table.
+
+    float_format : str
+        Float formatting style.
+
+    Returns
+    -------
+    str
+        LaTeX table(s) as a string.
+    """
+
+    def clean_name(name):
+        """Replace underscores and format names nicely."""
+        return str(name).replace("_", " ")
+
+    def make_table(sub_df, caption_text, label_text):
+
+        # Copy to avoid modifying original df
+        sub_df = sub_df.copy()
+
+        # Clean columns and index names
+        sub_df.columns = [clean_name(col) for col in sub_df.columns]
+        sub_df.index = [clean_name(idx) for idx in sub_df.index]
+
+        latex = sub_df.to_latex(
+            index=True,
+            bold_rows=False,
+            float_format=float_format.__mod__,
+            escape=False,
+            column_format="l" + "c" * len(sub_df.columns),
+        )
+
+        return f"""
+\\begin{{table}}[ht]
+\\centering
+\\caption{{{caption_text}}}
+\\label{{{label_text}}}
+\\renewcommand{{\\arraystretch}}{{1.2}}
+
+{latex}
+
+\\end{{table}}
+"""
+
+    # ------------------------------------------------------------------
+    # GLOBAL MODE
+    # ------------------------------------------------------------------
+    if mode == "global":
+        return make_table(df, caption, label)
+
+    # ------------------------------------------------------------------
+    # LOCAL MODE
+    # ------------------------------------------------------------------
+    elif mode == "local":
+
+        # Detect columns
+        vaa_cols = [col for col in df.columns if "VAA" in col]
+        rc_cols = [col for col in df.columns if "RC" in col]
+
+        if len(vaa_cols) == 0 or len(rc_cols) == 0:
+            raise ValueError(
+                "In local mode, DataFrame columns must contain "
+                "'VAA' and 'RC'."
+            )
+
+        # Separate tables
+        vaa_df = df[vaa_cols].copy()
+        rc_df = df[rc_cols].copy()
+
+        # Remove prefixes
+        vaa_df.columns = [
+            col.replace("VAA ", "").replace("VAA_", "")
+            for col in vaa_df.columns
+        ]
+
+        rc_df.columns = [
+            col.replace("RC ", "").replace("RC_", "")
+            for col in rc_df.columns
+        ]
+
+        vaa_table = make_table(
+            vaa_df,
+            caption + " (VAA)",
+            label + "_vaa",
+        )
+
+        rc_table = make_table(
+            rc_df,
+            caption + " (RC)",
+            label + "_rc",
+        )
+
+        return vaa_table + "\n\n" + rc_table
+
+    else:
+        raise ValueError("mode must be either 'global' or 'local'")
+
+print(dataframe_to_latex(global_metric_table(DATA_PATH, IMG_PATH, NET_NAME),mode="global", caption="Global Metrics Comparison", label="tab:global_metrics"))
+print(dataframe_to_latex(local_metric_table(DATA_PATH, IMG_PATH, NET_NAME), mode="local", caption="Local Metrics Comparison", label="tab:local_metrics"))
 
 
 

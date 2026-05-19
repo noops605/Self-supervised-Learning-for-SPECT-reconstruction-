@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 L = np.array(['Liver', 'Kidney', 'Colon'])
-data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/crc_Runet_Runet_MSE_400_VP0_neighboor_noTranspose.pth", map_location='cpu')
+data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/crc_Runet_Runet_OSEM_MSE_400_VP_0.pth", map_location='cpu')
 #data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.pth", map_location='cpu')
 osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/crc_OsemVP0.pth", map_location='cpu')
 
@@ -25,7 +25,7 @@ Losem = np.array([osem['1'][0], osem['2'][0], osem['3'][0]])
 
 plt.figure(figsize=(8, 5))
 
-plt.scatter(L, L1, label='CRC DoubleRunet_MSE_400_neighboor_noTranspose', color='red')
+plt.scatter(L, L1, label='CRC Runet_Runet_OSEM_MSE_400', color='red')
 plt.scatter(L, Losem, label='CRC Osem', color='blue')
 
 plt.xlabel('Organ')
@@ -47,7 +47,7 @@ plt.show()
 #----------------------------------------------------------------------------------------------------------------------------------------------#
 
 
-data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/cnr_Runet_Runet_MSE_400_VP0_neighboor_noTranspose.pth", map_location='cpu')
+data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/cnr_Runet_Runet_OSEM_MSE_400_VP_0.pth", map_location='cpu')
 data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/cnr_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.pth", map_location='cpu')
 osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/cnr_OsemVP0.pth", map_location='cpu')
 
@@ -78,19 +78,19 @@ sigma = 0.3
 
 plt.figure(figsize=(20, 10))
 plt.subplot(2,2,1)
-plt.plot(np.arange(start, len(derive1_1)+ start),derive1_1, label='DoubleRunet_MSE_400_neighboor_noTranspose', color = 'r')
+plt.plot(np.arange(start, len(derive1_1)+ start),derive1_1, label='Runet_Runet_OSEM_MSE_400', color = 'r')
 #plt.plot(derive2_1, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
 plt.xlabel('Liver')
 plt.ylabel('CNR gradient Value')
 plt.grid()
 plt.subplot(2,2,2)
-plt.plot(np.arange(start, len(derive1_2)+ start),derive1_2, label='DoubleRunet_MSE_400_neighboor_noTranspose', color = 'r')
+plt.plot(np.arange(start, len(derive1_2)+ start),derive1_2, label='Runet_Runet_OSEM_MSE_400', color = 'r')
 #plt.plot(derive2_2, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
 plt.xlabel('Kidney')
 plt.ylabel('CNR gradient Value')
 plt.grid()
 plt.subplot(2,2,3)
-plt.plot(np.arange(start, len(derive1_3)+ start),derive1_3, label='DoubleRunet_MSE_400_neighboor_noTranspose', color = 'r')
+plt.plot(np.arange(start, len(derive1_3)+ start),derive1_3, label='Runet_Runet_OSEM_MSE_400', color = 'r')
 #plt.plot(derive2_3, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
 plt.xlabel('Colon')
 plt.ylabel('CNR gradient Value')
@@ -103,7 +103,7 @@ plt.show()
 #----------------------------------------------------------------------------------------------------------------------------------------------#
 
 
-data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/rc_Runet_Runet_MSE_400_VP0_neighboor_noTranspose.pth", map_location='cpu')
+data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/rc_Runet_Runet_OSEM_MSE_400_VP_0.pth", map_location='cpu')
 data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.pth", map_location='cpu')
 osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/rc_OsemVP0.pth", map_location='cpu')
 
@@ -118,11 +118,11 @@ Losem = np.array([osem['1'][0], osem['2'][0], osem['3'][0]])
 
 plt.figure(figsize=(8, 5))
 
-plt.scatter(L, L1, label='CRC DoubleRunet_MSE_400_neighboor_noTranspose', color='red')
-plt.scatter(L, Losem, label='CRC Osem', color='blue')
+plt.scatter(L, L1, label='RC Runet_Runet_OSEM_MSE_400', color='red')
+plt.scatter(L, Losem, label='RC Osem', color='blue')
 
 plt.xlabel('Organ')
-plt.ylabel('CRC Value')
+plt.ylabel('RC Value')
 
 ymin, ymax = plt.ylim()
 step = 0.005
