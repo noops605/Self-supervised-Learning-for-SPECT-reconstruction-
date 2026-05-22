@@ -154,10 +154,50 @@ class Projection_CNN(torch.autograd.Function):
             grad_input = ctx.matrix.backward(grad_output)
 
         return None, grad_input, None
+
+def MLEM(sino, matrix, n_iters=10, eps=1e-8, x0=None):
+    """
+    MLEM utilisant Projection_CNN pour forward/backward.
     
+    y : sinogramme (tensor)
+    matrix : opérateur (définit forward et backward)
+    n_iters : nombre d'itérations
+    """
+    
+    # initialisation
+    if x0 is None:
+        x = torch.ones_like(
+            Projection_CNN.apply(matrix, sino, "backward")
+        )  # A^T y donne la bonne taille
+    else:
+        x = x0.clone()
+
+    # pré-calcul A^T 1 (normalisation)
+    ones = torch.ones_like(sino)
+    AT1 = Projection_CNN.apply(matrix, ones, "backward") + eps
+
+    # boucle MLEM
+    for _ in range(n_iters):
+
+        # projection : Ax
+        Ax = Projection_CNN.apply(matrix, x, "forward") + eps
+
+        # ratio : y / Ax
+        ratio = sino / Ax
+
+        # backprojection : A^T (y/Ax)
+        AT_ratio = Projection_CNN.apply(matrix, ratio, "backward")
+
+        # mise à jour multiplicative
+        x = x * (AT_ratio / AT1)
+
+    return x
+
+
 class Sino_Net(nn.Module):
-    r"""Define the CNN Net and a ramp filter in order to denoise the Poisson noise directly from the Sinogramm"""
+    r"""Define the CNN Net based on a RUNet in the Sinogramm and Image domain with a BackProjection in between"""
     def __init__(self):
+        r"""Initialise the Double RUNet network"""
 
         super(Sino_Net, self).__init__()
 
@@ -165,9 +205,23 @@ class Sino_Net(nn.Module):
         self.cnn2 = RUNet()
         self.norm = nn.InstanceNorm3d(1, affine=True)
 
-    def forward(self, sino : torch.tensor, physics : list[SPECTphysics]) -> torch.tensor:
-        r"""Denoise the sinogramm by appliying the cnn then de ramp filter"""
+    def forward(self, sino : torch.Tensor, physics : list[SPECTphysics]) -> torch.Tensor:
+        r"""Forward pass on the Double RUNet network. First we normalize the sinogramm with InstanceNorm3d, then apply first RUNet, 
+        the output of the CNN is then back projected and put as the input of the second RUNet.
+        The output of the forward pass is the normalized image outputed from the second CNN.
 
+
+        :param Tensor sino: sinogramm to be reconstructed (shape (B,C,x,y,z))
+
+        :param list[SPECTphysics] physics: list of the system matrices of each of the sinogramms 
+        
+        :return Tensor: normalized image from the second CNN 
+        
+        :raises ValueError: if shapes do not match expected dimensions
+        
+        :note: The forward and backward projection operations must remain differentiable so that PyTorch can track their gradients, as implemented in the `Projection_CNN` class.
+        """
+ 
         batch_size = sino.shape[0]
 
 
@@ -177,7 +231,7 @@ class Sino_Net(nn.Module):
         L_bp = []
         for batch in range(batch_size) : 
 
-            bp = (Projection_CNN.apply(physics[batch], cnn_sino[batch].squeeze(0), "backward"))
+            bp = MLEM(sino = cnn_sino[batch].squeeze(0).squeeze(0), matrix = physics[batch])
             bp_norm = (bp - torch.mean(bp))/(torch.var(bp) + 1e-6)
             L_bp.append(bp_norm)
 
@@ -190,7 +244,11 @@ class Sino_Net(nn.Module):
 
 
 class Reconstruction():
+    r"""Reconstruction class for handling the reconstruction process.
+    """
     def __init__(self, DATA_DIR, MODELS_DIR, TEST_DIR) -> None:
+        r"""Initialize the reconstruction process. 
+        """
         self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         self.input_path = Path(DATA_DIR)
         self.output_path = Path(MODELS_DIR)
@@ -236,7 +294,8 @@ class Reconstruction():
         if load_weights != None : 
 
             self.recon_img = Sino_Net().to(self.device)
-            state = torch.load(str(load_weights), map_location=self.device)
+            load_weights_path = "output_main/" + load_weights
+            state = torch.load(str(load_weights_path), map_location=self.device)
             self.recon_img.load_state_dict(state)
         else : 
             self.recon_img = Sino_Net().to(self.device)
@@ -249,6 +308,11 @@ class Reconstruction():
 
 
         for epoch in range (epochs) : 
+            
+            #shuffle the data at each epoch
+            perm = torch.randperm(self.proj.shape[0])
+            self.batched_proj = [self.batched_proj[i] for i in perm.tolist()]
+            self.batched_system_matrix = [self.batched_system_matrix[i] for i in perm.tolist()]
 
             for num_batch in range(self.num_batches):
             
@@ -309,7 +373,7 @@ class Reconstruction():
                         loss_fn = nn.MSELoss()
                         self.LOSS['test_' + patient + '_' + name] = []
                         self.NRMSE['test_' + patient + '_' + name] = []
-
+                return # No overfitting for the first training session, just save the direct recon
                 for patient in f.keys() :
                     #overtfiting training loop 
                     for test_epochs in range (5) : 
