@@ -6,26 +6,49 @@ import numpy as np
 import matplotlib.pyplot as plt
 import h5py
 from pathlib import Path
-
-
+from utils.data_utils import open_image 
+from reconstruction.Metrics_VP import CNR, RC, CRC
 
 L = np.array(['Liver', 'Kidney', 'Colon'])
-data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/crc_Runet_Runet_OSEM_MSE_400_VP_0.pth", map_location='cpu')
-#data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.pth", map_location='cpu')
-osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/crc_OsemVP0.pth", map_location='cpu')
+tensor = torch.tensor([1, 2, 1, 4, 1])
+print(tensor[tensor == 1])
 
+data ="/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Images/ResNet3D_Runet_MSE_400_VP0.nii.gz"
+data2 = "/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Images/ResNet3D_Runet_MSE_400_VP0_NoTransposeConv.nii.gz"
+osem = "/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Images/OSEM_VP0.nii.gz"
+
+name = data.split("/")[-1].split(".nii.gz")[0]
+name2 = data2.split("/")[-1].split(".nii.gz")[0]
+def metric_from_images(data, metric) :
+    img = open_image(data)
+    source = open_image("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/source.nii.gz")
+    labels_organs = open_image("/home/rmilhoud/Workflow/reconstruction/labelsVP0.nii.gz")
+    L = np.array(['Liver', 'Kidney', 'Colon'])
+    DATA_metric = {"Liver": [], "Kidney": [], "Colon": []}
+    for k, name in enumerate(L):
+        region = k + 2
+        if metric == "RC" :
+            DATA_metric[name].append(RC(img, region, labels_organs, source))
+        elif metric == "CRC" :
+            DATA_metric[name].append(CNR(img, region, labels_organs))
+    return DATA_metric
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~CRC Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 
-L1 = np.array([data['1'][399], data['2'][399], data['3'][399]])
-#L2 = np.array([0, 0, data2['4'][349], data2['3'][399], data2['2'][399], data2['1'][399]])
-Losem = np.array([osem['1'][0], osem['2'][0], osem['3'][0]])
+CRC_data = metric_from_images(data, "CRC")
+CRC_data2 = metric_from_images(data2, "CRC")
+CRC_osem = metric_from_images(osem, "CRC")
+
+L1 = np.array([CRC_data['Liver'][0], CRC_data['Kidney'][0], CRC_data['Colon'][0]])
+L2 = np.array([CRC_data2['Liver'][0], CRC_data2['Kidney'][0], CRC_data2['Colon'][0]])
+Losem = np.array([CRC_osem['Liver'][0], CRC_osem['Kidney'][0], CRC_osem['Colon'][0]])
 
 # scatter
 #plt.scatter(L, L2, label='CRC ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color='b')
 
 plt.figure(figsize=(8, 5))
 
-plt.scatter(L, L1, label='CRC Runet_Runet_OSEM_MSE_400', color='red')
+plt.scatter(L, L1, label='CRC' + name, color='red')
+plt.scatter(L, L2, label='CRC' + name2, color='green')
 plt.scatter(L, Losem, label='CRC Osem', color='blue')
 
 plt.xlabel('Organ')
@@ -33,7 +56,7 @@ plt.ylabel('CRC Value')
 
 ymin, ymax = plt.ylim()
 step = 0.005
-plt.yticks(np.arange(0.9, 1.2, 10*step))
+plt.yticks(np.arange(0., 1.2, 10*step))
 plt.gca().set_yticks(np.arange(0.9, 1.2, step), minor=True)
 
 plt.grid(which = 'major',axis='y', linestyle='-', alpha=0.7)
@@ -47,28 +70,26 @@ plt.show()
 #----------------------------------------------------------------------------------------------------------------------------------------------#
 
 
-data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/cnr_Runet_Runet_OSEM_MSE_400_VP_0.pth", map_location='cpu')
-data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/cnr_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.pth", map_location='cpu')
-osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/cnr_OsemVP0.pth", map_location='cpu')
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~CNR Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+
 #start the data at the second element to ignore the value for the first two iterations where the metric is not significative
 
-start = 10 
-liver = np.array(data['1'][start:])
-kidney = np.array(data['2'][start:])
-colon = np.array(data['3'][start:])
+#start = 10 
+#liver = np.array(data['1'][start:])
+#kidney = np.array(data['2'][start:])
+#colon = np.array(data['3'][start:])
 
 #sphere2_1 = np.array(data2['1'])
 #sphere2_2 = np.array(data2['2'])
 #sphere2_3 = np.array(data2['3'])
 #sphere2_4 = np.array(data2['4'])
 
-derive1_1 = np.gradient(liver)
-derive1_2 = np.gradient(kidney)
-derive1_3 = np.gradient(colon)
+#derive1_1 = np.gradient(liver)
+#derive1_2 = np.gradient(kidney)
+#derive1_3 = np.gradient(colon)
 
-sigma = 0.3
+#sigma = 0.3
 
 
 #derive2_1 = np.gradient(sphere2_1)
@@ -76,49 +97,50 @@ sigma = 0.3
 #derive2_3 = np.gradient(sphere2_3)
 #derive2_4 = np.gradient(sphere2_4)
 
-plt.figure(figsize=(20, 10))
-plt.subplot(2,2,1)
-plt.plot(np.arange(start, len(derive1_1)+ start),derive1_1, label='Runet_Runet_OSEM_MSE_400', color = 'r')
+#plt.figure(figsize=(20, 10))
+#plt.subplot(2,2,1)
+#plt.plot(np.arange(start, len(derive1_1)+ start),derive1_1, label='Runet_Runet_OSEM_MSE_400', color = 'r')
 #plt.plot(derive2_1, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
-plt.xlabel('Liver')
-plt.ylabel('CNR gradient Value')
-plt.grid()
-plt.subplot(2,2,2)
-plt.plot(np.arange(start, len(derive1_2)+ start),derive1_2, label='Runet_Runet_OSEM_MSE_400', color = 'r')
+#plt.xlabel('Liver')
+#plt.ylabel('CNR gradient Value')
+#plt.grid()
+#plt.subplot(2,2,2)
+#plt.plot(np.arange(start, len(derive1_2)+ start),derive1_2, label='Runet_Runet_OSEM_MSE_400', color = 'r')
 #plt.plot(derive2_2, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
-plt.xlabel('Kidney')
-plt.ylabel('CNR gradient Value')
-plt.grid()
-plt.subplot(2,2,3)
-plt.plot(np.arange(start, len(derive1_3)+ start),derive1_3, label='Runet_Runet_OSEM_MSE_400', color = 'r')
+#plt.xlabel('Kidney')
+#plt.ylabel('CNR gradient Value')
+#plt.grid()
+#plt.subplot(2,2,3)
+#plt.plot(np.arange(start, len(derive1_3)+ start),derive1_3, label='Runet_Runet_OSEM_MSE_400', color = 'r')
 #plt.plot(derive2_3, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
-plt.xlabel('Colon')
-plt.ylabel('CNR gradient Value')
-plt.suptitle('CNR gradient Value vs Iteration')
-plt.legend()
-plt.grid()
-plt.show()
+#plt.xlabel('Colon')
+#plt.ylabel('CNR gradient Value')
+#plt.suptitle('CNR gradient Value vs Iteration')
+#plt.legend()
+#plt.grid()
+#plt.show()
 
 
 #----------------------------------------------------------------------------------------------------------------------------------------------#
 
 
-data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/rc_Runet_Runet_OSEM_MSE_400_VP_0.pth", map_location='cpu')
-data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.pth", map_location='cpu')
-osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/rc_OsemVP0.pth", map_location='cpu')
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~RC Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+RC_data = metric_from_images(data, "RC")
+RC_data2 = metric_from_images(data2, "RC")
+RC_osem = metric_from_images(osem, "RC")
 
-L1 = np.array([data['1'][399], data['2'][399], data['3'][399]])
-#L2 = np.array([0, 0, data2['4'][349], data2['3'][399], data2['2'][399], data2['1'][399]])
-Losem = np.array([osem['1'][0], osem['2'][0], osem['3'][0]])
+L1 = np.array([RC_data['Liver'][0], RC_data['Kidney'][0], RC_data['Colon'][0]])
+L2 = np.array([RC_data2['Liver'][0], RC_data2['Kidney'][0], RC_data2['Colon'][0]])
+Losem = np.array([RC_osem['Liver'][0], RC_osem['Kidney'][0], RC_osem['Colon'][0]])
 
 # scatter
-#plt.scatter(L, L2, label='CRC ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color='b')
+#plt.scatter(L, L2, label='RC ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color='b')
 
 plt.figure(figsize=(8, 5))
 
-plt.scatter(L, L1, label='RC Runet_Runet_OSEM_MSE_400', color='red')
+plt.scatter(L, L1, label='RC' + name, color='red')
+plt.scatter(L, L2, label='RC' + name2, color='green')
 plt.scatter(L, Losem, label='RC Osem', color='blue')
 
 plt.xlabel('Organ')
@@ -139,10 +161,10 @@ plt.show()
 
 
 #----------------------------------------------------------------------------------------------------------------------------------------------#
+sys.exit()
 
-
-data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Metrics/nrmse_Runet_Runet_MSE_400_VP0_neighboor_noTranspose.pth", map_location='cpu')
-data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/nrmse_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.pth", map_location='cpu')
+data = open_image("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Images/NRMSE_Runet_Runet_MSE_400_VP0_neighboor_noTranspose.nii.gz")
+data2 = open_image("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Images/NRMSE_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.nii.gz")
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~NRMSE Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 

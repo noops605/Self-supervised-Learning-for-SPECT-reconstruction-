@@ -490,7 +490,7 @@ def main():
     
     MODELS_DIR = cfg["models_dir"]
 
-    if args.data == "IEC_Exp" or args.data == "VP_0" or args.data == "VP_1" or args.data == "VP_2" or args.data == "VP_3":
+    if args.data == "IEC_EXP" or args.data == "VP_0" or args.data == "VP_1" or args.data == "VP_2" or args.data == "VP_3":
         METRIC_LABEL_DIR = cfg["metric_label"]
         METRIC_SOURCE_DIR = cfg["metric_source"]
     if args.data == "IEC_EXP" : 

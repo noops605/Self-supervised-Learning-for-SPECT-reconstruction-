@@ -20,22 +20,10 @@ def split_list(alist, wanted_parts=1):
     return [ alist[i*length // wanted_parts: (i+1)*length // wanted_parts] 
              for i in range(wanted_parts) ]
 
-L = [k for k in range(20)]
-tensor = torch.ones((10,5,5,5))
-tensor = tensor.split(10, dim=0)
-path = Path("/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/test.h5")
-with h5py.File(path, "r") as f :
-    for patient in f.keys() :
-        data = np.array(f[patient]['source'])
-
-        out = Path("/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images") / f"source_{patient}.nii.gz"
-        save_image(out, torch.tensor(data))
-    sys.exit()
-
 
 L = np.array([4.2, 9.2, 20.6, 44.6, 92, 212.2])
 data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_ResNet3D_Runet_MSE_350_IEC_Exp.pth", map_location='cpu')
-data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.pth", map_location='cpu')
+data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_ResNet_Runet_noAsc_MSE_400_IEC.pth", map_location='cpu')
 osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_Osem.pth", map_location='cpu')
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~CRC Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
@@ -62,7 +50,7 @@ lin_L = np.linspace(0, max(L), int(max(L)*10))
 plt.figure(figsize=(10, 5))
 
 # scatter
-plt.scatter(L, L2, label='CRC ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color='b')
+plt.scatter(L, L2, label='CRC ResNet_Runet_noAsc_MSE_400_IEC', color='b')
 plt.scatter(L, L1, label='CRC ResNet3D Runet MSE 350', color='r')
 plt.scatter(L, Losem, label='CRC Osem', color='g')
 
@@ -95,7 +83,7 @@ plt.show()
 
 
 data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/cnr_ResNet3D_Runet_MSE_350_IEC_Exp.pth", map_location='cpu')
-data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/cnr_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.pth", map_location='cpu')
+data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/cnr_ResNet_Runet_noAsc_MSE_400_IEC.pth", map_location='cpu')
 osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/cnr_Osem.pth", map_location='cpu')
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~CNR Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
@@ -123,22 +111,22 @@ derive2_4 = np.gradient(sphere2_4)
 plt.figure(figsize=(20, 10))
 plt.subplot(2,2,1)
 plt.plot(derive1_1, label='ResNet3D Runet MSE 350 Sphere 1', color = 'r')
-plt.plot(derive2_1, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
+plt.plot(derive2_1, label='ResNet_Runet_noAsc_MSE_400_IEC', color = 'b')
 plt.xlabel('Sphere 1')
 plt.ylabel('CNR gradient Value')
 plt.subplot(2,2,2)
 plt.plot(derive1_2, label='ResNet3D Runet MSE 350 Sphere 2', color = 'r')
-plt.plot(derive2_2, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
+plt.plot(derive2_2, label='ResNet_Runet_noAsc_MSE_400_IEC', color = 'b')
 plt.xlabel('Sphere 2')
 plt.ylabel('CNR gradient Value')
 plt.subplot(2,2,3)
 plt.plot(derive1_3, label='ResNet3D Runet MSE 350 Sphere 3', color = 'r')
-plt.plot(derive2_3, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
+plt.plot(derive2_3, label='ResNet_Runet_noAsc_MSE_400_IEC', color = 'b')
 plt.xlabel('Sphere 3')
 plt.ylabel('CNR gradient Value')
 plt.subplot(2,2,4)
 plt.plot(derive1_4, label='ResNet3D Runet MSE 350 Sphere 4', color = 'r')
-plt.plot(derive2_4, label='ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'b')
+plt.plot(derive2_4, label='ResNet_Runet_noAsc_MSE_400_IEC', color = 'b')
 plt.xlabel('Sphere 4')
 plt.ylabel('CNR gradient Value')
 plt.suptitle('CNR gradient Value vs Iteration')
@@ -151,7 +139,7 @@ plt.show()
 
 
 data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_ResNet3D_Runet_MSE_350_IEC_Exp.pth", map_location='cpu')
-data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.pth", map_location='cpu')
+data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_ResNet_Runet_noAsc_MSE_400_IEC.pth", map_location='cpu')
 osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_Osem.pth", map_location='cpu')
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~RC Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
@@ -178,7 +166,7 @@ lin_L = np.linspace(0, max(L), int(max(L)*10))
 plt.figure(figsize=(10, 5))
 
 # scatter
-plt.scatter(L, L2, label='RC ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color='b')
+plt.scatter(L, L2, label='RC ResNet_Runet_noAsc_MSE_400_IEC', color='b')
 plt.scatter(L, L1, label='RC ResNet3D Runet MSE 350', color='r')
 plt.scatter(L, Losem, label='RC Osem', color='g')
 
@@ -211,13 +199,13 @@ plt.show()
 
 
 data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/nrmse_ResNet3D_Runet_MSE_350_IEC_Exp.pth", map_location='cpu')
-data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/nrmse_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.pth", map_location='cpu')
+data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/nrmse_ResNet_Runet_noAsc_MSE_400_IEC.pth", map_location='cpu')
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~NRMSE Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 
 plt.figure(figsize=(10, 5))
 plt.plot(data, label='NRMSE ResNet_Runet_RegularisationLoss_400_IEC_Exp', color = 'b')
-plt.plot(data2, label='NRMSE ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'r')
+plt.plot(data2, label='NRMSE ResNet_Runet_noAsc_MSE_400_IEC', color = 'r')
 plt.xlabel('Iteration')
 plt.ylabel('NRMSE Value')
 plt.title('NRMSE Value vs Iteration')
