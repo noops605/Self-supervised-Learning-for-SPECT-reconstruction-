@@ -290,8 +290,8 @@ class Reconstruction():
 
         loss_name = 'MSE'
         self.sigma_scale = sigma_scale
-        self.cnn1 = RUNet()
-        self.cnn2 = RUNet()
+        self.cnn1 = RUNet(batch_size=self.batch_size).to(self.device)
+        self.cnn2 = RUNet(batch_size=self.batch_size).to(self.device)
 
         name = str(file_name)
         cnn_file = name + ".pth"
