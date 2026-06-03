@@ -179,8 +179,8 @@ def Filtrage(projections, filtre):
     proj_filtered = torch.fft.ifft(proj_fft, axis=-2).real
     return proj_filtered
 
-def FBP(projections, filtre, system_matrix, device):
-    filtred_proj = Filtrage(projections, filtre, device)
+def FBP(projections, filtre, system_matrix):
+    filtred_proj = Filtrage(projections, filtre)
     bp = system_matrix.backward(filtred_proj)
     return bp * torch.pi / system_matrix.proj_meta.shape[0]
 
