@@ -154,6 +154,35 @@ class Projection_CNN(torch.autograd.Function):
             grad_input = ctx.matrix.backward(grad_output)
 
         return None, grad_input, None
+def RampFilter(w):
+    return torch.abs(w)
+
+#c'est degeux mais bon
+def HammingFilter(w, wh = 0.9, wl = 0.1):
+    wh = wh/2
+    wl = wl/2
+
+    w = w.cpu().numpy()
+    filter = np.piecewise(
+    w,
+    [np.abs(w)<=wl, (wl<np.abs(w))*(wh>=np.abs(w)), np.abs(w)>wh],
+    [lambda w: 1, lambda w: 1/2*(1+np.cos(np.pi*(np.abs(w)-wl)/(wh-wl))), lambda w: 0])
+
+    return torch.tensor(filter).to(torch.device)
+
+def Filtrage(projections, filtre):
+    device = 'cuda' if torch.cuda.is_available() else 'cpu'
+    freq_fft = torch.fft.fftfreq(projections.shape[-2]).reshape((-1,1)).to(device)
+    filter_total = filtre(freq_fft)
+    proj_fft = torch.fft.fft(projections, axis=-2)
+    proj_fft = proj_fft* filter_total
+    proj_filtered = torch.fft.ifft(proj_fft, axis=-2).real
+    return proj_filtered
+
+def FBP(projections, filtre, system_matrix, device):
+    filtred_proj = Filtrage(projections, filtre, device)
+    bp = system_matrix.backward(filtred_proj)
+    return bp * torch.pi / system_matrix.proj_meta.shape[0]
 
 def MLEM(sino, matrix, n_iters=10, eps=1e-8, x0=None):
     """
@@ -230,8 +259,8 @@ class Sino_Net(nn.Module):
         cnn_sino = self.cnn(cnn_input) 
         L_bp = []
         for batch in range(batch_size) : 
-
-            bp = MLEM(sino = cnn_sino[batch].squeeze(0).squeeze(0), matrix = physics[batch])
+            sino_init = FBP(sino[batch].squeeze(0).squeeze(0), RampFilter, physics[batch], sino.device)
+            bp = MLEM(sino = cnn_sino[batch].squeeze(0).squeeze(0), matrix = physics[batch], x0 = sino_init)
             bp_norm = (bp - torch.mean(bp))/(torch.var(bp) + 1e-6)
             L_bp.append(bp_norm)
 

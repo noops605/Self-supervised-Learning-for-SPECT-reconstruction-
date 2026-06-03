@@ -225,8 +225,8 @@ class Sino_Net(nn.Module):
         else : 
             self.batch_size = 1
 
-        self.cnn = RUNet(batch_size=self.batch_size)
-        self.cnn2 = RUNet(batch_size=self.batch_size)
+        self.cnn = RUNet()
+        self.cnn2 = RUNet()
         self.relu = nn.ReLU()
         self.sigma_scale = sigma_scale
         self.physic = physic
@@ -234,7 +234,7 @@ class Sino_Net(nn.Module):
     def forward(self, sino : torch.tensor, physics=None):
         r"""Denoise the sinogramm by appliying the cnn then de ramp filter"""
 
-        cnn_input = sino
+        cnn_input = sino.unsqueeze(0).unsqueeze(0) 
 
         cnn_sino = self.cnn(cnn_input) 
 
@@ -290,8 +290,8 @@ class Reconstruction():
 
         loss_name = 'MSE'
         self.sigma_scale = sigma_scale
-        self.cnn1 = RUNet(batch_size=self.batch_size).to(self.device)
-        self.cnn2 = RUNet(batch_size=self.batch_size).to(self.device)
+        self.cnn1 = RUNet()
+        self.cnn2 = RUNet()
 
         name = str(file_name)
         cnn_file = name + ".pth"
