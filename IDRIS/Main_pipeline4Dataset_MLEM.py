@@ -259,7 +259,7 @@ class Sino_Net(nn.Module):
         cnn_sino = self.cnn(cnn_input) 
         L_bp = []
         for batch in range(batch_size) : 
-            sino_init = FBP(sino[batch].squeeze(0).squeeze(0), RampFilter, physics[batch], sino.device)
+            sino_init = FBP(sino[batch].squeeze(0).squeeze(0), RampFilter, physics[batch])
             bp = MLEM(sino = cnn_sino[batch].squeeze(0).squeeze(0), matrix = physics[batch], x0 = sino_init)
             bp_norm = (bp - torch.mean(bp))/(torch.var(bp) + 1e-6)
             L_bp.append(bp_norm)
