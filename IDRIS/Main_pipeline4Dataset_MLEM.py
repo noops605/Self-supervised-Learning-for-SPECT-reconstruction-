@@ -232,6 +232,7 @@ class Sino_Net(nn.Module):
 
         self.cnn = RUNet()
         self.cnn2 = RUNet()
+        self.relu = nn.ReLU()
         self.norm = nn.InstanceNorm3d(1, affine=True)
 
     def forward(self, sino : torch.Tensor, physics : list[SPECTphysics]) -> torch.Tensor:
@@ -259,7 +260,8 @@ class Sino_Net(nn.Module):
         cnn_sino = self.cnn(cnn_input) 
         L_bp = []
         for batch in range(batch_size) : 
-            sino_init = FBP(sino[batch].squeeze(0).squeeze(0), RampFilter, physics[batch])
+            # The input of the MLEM must be greater than 0
+            sino_init = self.relu(FBP(sino[batch].squeeze(0).squeeze(0), RampFilter, physics[batch]))
             bp = MLEM(sino = cnn_sino[batch].squeeze(0).squeeze(0), matrix = physics[batch], x0 = sino_init)
             bp_norm = (bp - torch.mean(bp))/(torch.var(bp) + 1e-6)
             L_bp.append(bp_norm)
