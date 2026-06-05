@@ -87,11 +87,14 @@ def init(input_path):
     radii = 28
     proj = []
     system_matrix = []
+    rm = []
 
     with h5py.File(input_path, "r") as f :
         for patient in f.keys() :
             proj.append(torch.tensor(np.array(f[patient]['proj']), dtype = torch.float32, device= device))
-            
+
+            rm.append(torch.tensor(np.array(f[patient]['RM']), dtype = torch.float32, device= device))
+
             attmap = torch.tensor(np.array(f[patient]['attmap']), dtype = torch.float32, device= device)
 
             #Define metadata and transforms
@@ -115,7 +118,7 @@ def init(input_path):
                 object_meta = object_meta,
                 proj_meta = proj_meta)
             system_matrix.append(sys_matrix)
-    return (system_matrix, (torch.stack(proj, dim=0)).unsqueeze(1).to(device)) # proj.shape = (N,1,theta,x,y)
+    return (system_matrix, (torch.stack(proj, dim=0)).unsqueeze(1).to(device), (torch.stack(rm, dim=0)).unsqueeze(1).to(device)) # proj.shape = (N,1,theta,x,y)
 
 
 class Projection_CNN(torch.autograd.Function):
@@ -235,7 +238,7 @@ class Sino_Net(nn.Module):
         self.relu = nn.ReLU()
         self.norm = nn.InstanceNorm3d(1, affine=True)
 
-    def forward(self, sino : torch.Tensor, physics : list[SPECTphysics]) -> torch.Tensor:
+    def forward(self, sino : torch.Tensor, physics : list[SPECTphysics], rm : torch.Tensor) -> torch.Tensor:
         r"""Forward pass on the Double RUNet network. First we normalize the sinogramm with InstanceNorm3d, then apply first RUNet, 
         the output of the CNN is then back projected and put as the input of the second RUNet.
         The output of the forward pass is the normalized image outputed from the second CNN.
@@ -245,6 +248,8 @@ class Sino_Net(nn.Module):
 
         :param list[SPECTphysics] physics: list of the system matrices of each of the sinogramms 
         
+        :param Tensor rm: OSEM reconstruction of the sinogramm
+
         :return Tensor: normalized image from the second CNN 
         
         :raises ValueError: if shapes do not match expected dimensions
@@ -261,7 +266,7 @@ class Sino_Net(nn.Module):
         L_bp = []
         for batch in range(batch_size) : 
             # The input of the MLEM must be greater than 0
-            sino_init = self.relu(FBP(sino[batch].squeeze(0).squeeze(0), RampFilter, physics[batch]))
+            sino_init = rm[batch].squeeze(0).squeeze(0)
             bp = MLEM(sino = cnn_sino[batch].squeeze(0).squeeze(0), matrix = physics[batch], x0 = sino_init)
             bp_norm = (bp - torch.mean(bp))/(torch.var(bp) + 1e-6)
             L_bp.append(bp_norm)
@@ -284,8 +289,9 @@ class Reconstruction():
         self.input_path = Path(DATA_DIR)
         self.output_path = Path(MODELS_DIR)
         self.test_path = Path(TEST_DIR)
-        self.system_matrix, self.proj = init(self.input_path)
+        self.system_matrix, self.proj, self.rm = init(self.input_path)
         self.proj = self.proj.to(self.device)
+        self.rm = self.rm.to(self.device)
         self.cnn1 = None
         self.cnn2 = None
         self.recon_img = None
@@ -299,6 +305,7 @@ class Reconstruction():
         self.num_batches = 150
         self.batch_size = int(self.proj.shape[0]/self.num_batches)
         self.batched_proj = torch.split(self.proj, self.batch_size, dim=0)
+        self.batched_rm = torch.split(self.rm, self.batch_size, dim=0)
         self.batched_system_matrix = split_list(self.system_matrix, self.num_batches)
         self.labels = None
         self.src = None
@@ -343,13 +350,14 @@ class Reconstruction():
             #shuffle the data at each epoch
             perm = torch.randperm(self.proj.shape[0])
             self.batched_proj = [self.batched_proj[i] for i in perm.tolist()]
+            self.batched_rm = [self.batched_rm[i] for i in perm.tolist()]
             self.batched_system_matrix = [self.batched_system_matrix[i] for i in perm.tolist()]
 
             for num_batch in range(self.num_batches):
             
                 loss = 0 
 
-                recon = self.recon_img(self.batched_proj[num_batch], self.batched_system_matrix[num_batch])
+                recon = self.recon_img(self.batched_proj[num_batch], self.batched_system_matrix[num_batch], self.batched_rm[num_batch])
 
                 for k in range(self.batch_size) :
 
@@ -369,14 +377,14 @@ class Reconstruction():
 
         end_time = time.perf_counter()
 
-        test_system_matrix, test_proj = init(self.test_path)
-        test_system_matrix, test_proj = split_list(test_system_matrix, len(test_system_matrix)), torch.split(test_proj, 1, dim=0)
+        test_system_matrix, test_proj, test_rm = init(self.test_path)
+        test_system_matrix, test_proj, test_rm = split_list(test_system_matrix, len(test_system_matrix)), torch.split(test_proj, 1, dim=0), torch.split(test_rm, 1, dim=0)
 
 
-        self.apply(file_name,test_proj, test_system_matrix)
+        self.apply(file_name,test_proj, test_system_matrix, test_rm)
         print(f"Total training time : {end_time - start_time:.2f} seconds")
 
-    def apply(self, name, test_proj, test_system_matrix):
+    def apply(self, name, test_proj, test_system_matrix, test_rm):
             r"""Apply the trained FBP CNN network to a sinogram and save the result true image.
             
             :param name: name of the output file
@@ -392,7 +400,7 @@ class Reconstruction():
 
                     #saving the direct reconstruction into a dedicated folder
                         i += 1
-                        recon = self.recon_img(test_proj[i], test_system_matrix[i])
+                        recon = self.recon_img(test_proj[i], test_system_matrix[i], test_rm[i])
                         out = name + patient + ".nii.gz"
                         save_image(Path("apply_img/direct_recon")/out, recon.squeeze(0).squeeze(0))
 
@@ -409,7 +417,7 @@ class Reconstruction():
                     #overtfiting training loop 
                     for test_epochs in range (5) : 
 
-                        recon = cloned(test_proj[i], test_system_matrix[i])
+                        recon = cloned(test_proj[i], test_system_matrix[i], test_rm[i])
                         cloned_fp = Projection_CNN.apply(test_system_matrix[i][0], recon.squeeze(0).squeeze(0), "forward")
                         loss = loss_fn(cloned_fp,test_proj[i].squeeze(0).squeeze(0))
                         loss.backward()
