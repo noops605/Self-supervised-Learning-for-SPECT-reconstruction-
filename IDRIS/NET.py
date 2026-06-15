@@ -486,6 +486,51 @@ class ResNet(nn.Module):
 
         return output
 
+class ResNet_scale(nn.Module):
+    r"""Residual network architecture with 9 residual blocks, each containing two 3D convolutions with kernel size 3, padding 1, and ReLU activation.
+    The number of channels is kept constant at 32 for all the convolutional layers. This ResNet has ~2M parameters, 
+    this is for scaling with the RuNet that I use whoch have 2.8M parameters
+    """
+    def __init__(self, input_canals = 1, batch_size = 1):
+        super(ResNet_scale, self).__init__()
+        self.input_canals = input_canals
+        self.batch_size = batch_size
+        self.relu = nn.ReLU()
+
+        self.conv_1 = nn.Conv3d(self.input_canals, 64, kernel_size = (3, 3, 3), padding = (1, 1, 1))
+        self.res_1 = Residual_block(64)
+        self.res_2 = Residual_block(64)
+        self.res_3 = Residual_block(64)
+        self.res_4 = Residual_block(64)
+        self.res_5 = Residual_block(64)
+        self.res_6 = Residual_block(64)
+        self.res_7 = Residual_block(64)
+        self.res_8 = Residual_block(64)
+        self.res_9 = Residual_block(64)
+        self.conv_10 = nn.Conv3d(64, 1, kernel_size = (3, 3, 3), padding = (1, 1, 1))
+
+    def forward(self, x):
+        r"""Forward method for the ResNet, applying the initial convolutional layer followed by the 9 residual blocks and a final convolutional layer.
+        Returns the output tensor after the ResNet.
+
+        :param torch.Tensor x: Input tensor to be processed by the ResNet.
+        """
+        x = self.conv_1(x)
+        
+        x = self.res_1(x)
+        x = self.res_2(x)
+        x = self.res_3(x)
+        x = self.res_4(x)
+        x = self.res_5(x)
+        x = self.res_6(x)
+        x = self.res_7(x)
+        x = self.res_8(x)
+        x = self.res_9(x)
+        output = self.conv_10(x)
+
+
+        return output
+    
 class Big_ResNet(nn.Module):
     r"""Residual network architecture with 9 residual blocks, each containing two 3D convolutions with kernel size 3, padding 1, and ReLU activation.
     The number of channels is kept constant at 32 for all the convolutional layers.
@@ -552,6 +597,51 @@ class ResNet_133(nn.Module):
         self.res_8 = Residual_block_133(32)
         self.res_9 = Residual_block_133(32)
         self.conv_10 = nn.Conv3d(32, 1, kernel_size = (3, 3, 3), padding = (1, 1, 1))
+
+    def forward(self, x):
+        r"""Forward method for the ResNet, applying the initial convolutional layer followed by the 9 residual blocks and a final convolutional layer.
+        Returns the output tensor after the ResNet.
+
+        :param torch.Tensor x: Input tensor to be processed by the ResNet.
+        """
+
+        x = self.conv_1(x)
+        
+        x = self.res_1(x)
+        x = self.res_2(x)
+        x = self.res_3(x)
+        x = self.res_4(x)
+        x = self.res_5(x)
+        x = self.res_6(x)
+        x = self.res_7(x)
+        x = self.res_8(x)
+        x = self.res_9(x)
+        output = self.conv_10(x)
+
+        return output
+    
+class ResNet_133_scaled(nn.Module):
+    r"""Residual network architecture with 9 residual blocks, each containing two 3D convolutions with kernel size 1x3x3, padding 0x1x1, and ReLU activation.
+    The number of channels is kept constant at 128 for all the convolutional layers. The number of parameters is ~ 2.6 Millions, this is the scale of parameters
+    from the RuNet that I use.
+    """
+    def __init__(self, input_canals = 1, batch_size = 1):
+        super(ResNet_133_scaled, self).__init__()
+        self.input_canals = input_canals
+        self.batch_size = batch_size
+        self.relu = nn.ReLU()
+
+        self.conv_1 = nn.Conv3d(self.input_canals, 128, kernel_size = (3, 3, 3), padding = (1, 1, 1))
+        self.res_1 = Residual_block_133(128)
+        self.res_2 = Residual_block_133(128)
+        self.res_3 = Residual_block_133(128)
+        self.res_4 = Residual_block_133(128)
+        self.res_5 = Residual_block_133(128)
+        self.res_6 = Residual_block_133(128)
+        self.res_7 = Residual_block_133(128)
+        self.res_8 = Residual_block_133(128)
+        self.res_9 = Residual_block_133(128)
+        self.conv_10 = nn.Conv3d(128, 1, kernel_size = (3, 3, 3), padding = (1, 1, 1))
 
     def forward(self, x):
         r"""Forward method for the ResNet, applying the initial convolutional layer followed by the 9 residual blocks and a final convolutional layer.
