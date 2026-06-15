@@ -486,13 +486,13 @@ class ResNet(nn.Module):
 
         return output
 
-class ResNet_scale(nn.Module):
+class ResNet_scaled(nn.Module):
     r"""Residual network architecture with 9 residual blocks, each containing two 3D convolutions with kernel size 3, padding 1, and ReLU activation.
     The number of channels is kept constant at 32 for all the convolutional layers. This ResNet has ~2M parameters, 
     this is for scaling with the RuNet that I use whoch have 2.8M parameters
     """
     def __init__(self, input_canals = 1, batch_size = 1):
-        super(ResNet_scale, self).__init__()
+        super(ResNet_scaled, self).__init__()
         self.input_canals = input_canals
         self.batch_size = batch_size
         self.relu = nn.ReLU()
