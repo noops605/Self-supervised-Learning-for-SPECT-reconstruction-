@@ -252,7 +252,7 @@ class Sino_Net(nn.Module):
             bp_norm = bp / (self.sens_image + 1e-6)
             bp_norm = (bp_norm - torch.mean(bp_norm))/(torch.var(bp_norm) + 1e-6)
 
-        cnn_bp = self.cnn2(bp_norm)
+        cnn_bp = self.cnn2(bp_norm.unsqueeze(0).unsqueeze(0)).squeeze(0).squeeze(0)
     
 
         return cnn_bp
