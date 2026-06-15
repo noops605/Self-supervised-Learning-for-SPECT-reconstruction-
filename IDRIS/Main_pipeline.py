@@ -230,6 +230,8 @@ class Sino_Net(nn.Module):
         self.relu = nn.ReLU()
         self.sigma_scale = sigma_scale
         self.physic = physic
+        self.sino_ones = torch.ones_like(self.proj)  #usefull for the normalisation of the data
+        self.sens_image = self.physic.backward(self.sino_ones) #usefull for the normalisation of the data
 
     def forward(self, sino : torch.tensor, physics=None):
         r"""Denoise the sinogramm by appliying the cnn then de ramp filter"""
