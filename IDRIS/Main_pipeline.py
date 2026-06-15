@@ -28,7 +28,7 @@ from Metrics_VP import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
 from self_augmentation import Augmentation
 from matplotlib.widgets import Slider
 from NET import ResNet, ResNet_133
-from NET import RUNet, ResNet_scaled
+from NET import RUNet, ResNet_scaled, ResNet_133_scaled
 from sure4SPECT import SurePGLoss
 from SPECTphysic import SPECTphysics
 
@@ -225,7 +225,7 @@ class Sino_Net(nn.Module):
         else : 
             self.batch_size = 1
 
-        self.cnn = ResNet_scaled()
+        self.cnn = ResNet_133_scaled()
         self.cnn2 = RUNet()
         self.relu = nn.ReLU()
         self.sigma_scale = sigma_scale
