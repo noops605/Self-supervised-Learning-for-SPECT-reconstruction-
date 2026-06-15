@@ -28,7 +28,7 @@ from Metrics_VP import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
 from self_augmentation import Augmentation
 from matplotlib.widgets import Slider
 from NET import ResNet, ResNet_133
-from NET import RUNet, ResNet_scaled
+from IDRIS.NET import RUNet, ResNet_scaled
 from sure4SPECT import SurePGLoss
 from SPECTphysic import SPECTphysics
 
