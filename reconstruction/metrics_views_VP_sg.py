@@ -9,10 +9,10 @@ from reconstruction.metric_extract_VP_sg import global_metrics, local_metrics
 
 
 DATA_PATH = '/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/test.h5'
-IMG_PATH = ['/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images/Runet_Runet_MSE_60_5_VP_sg',
+IMG_PATH = ['/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images/Runet_RM2_MLEM_Runet_60_VP_sg',
             '/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images/Runet_Runet_MSE_6050_VP_sg_overfitted_',
             '/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images/Runet_MLEM_Runet_MSE_VP_sg_60']
-NET_NAME = [ 'Runet_Runet_MSE','Runet_Runet_MSE_50','Runet_MLEM_Runet_MSE']
+NET_NAME = ['Runet_RM2_MLEM_Runet','Runet_Runet_MSE_50','Runet_MLEM_Runet_MSE']
 
 def global_metric_table(DATA_PATH, IMG_PATH, NET_NAME): 
     #Generating the table of choosen Data reconstruction compare to Osem reconstruction
