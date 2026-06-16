@@ -9,7 +9,6 @@ import h5py
 import SimpleITK as sitk
 from pathlib import Path
 from torch.utils.data import DataLoader
-
 def save_image(path,image_torch):
     image_np = image_torch.cpu().numpy()
     image_itk = sitk.GetImageFromArray(image_np)
@@ -22,14 +21,20 @@ def split_list(alist, wanted_parts=1):
 
 
 L = np.array([4.2, 9.2, 20.6, 44.6, 92, 212.2])
-data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_ResNet3D_Runet_MSE_350_IEC_Exp.pth", map_location='cpu')
-data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_ResNet_Runet_noAsc_MSE_400_IEC.pth", map_location='cpu')
+name1 = "ResNetscale_Runet_MSE_400_IEC_Exp"
+name2 = "ResNet3D_Runet_MSE_350_IEC_Exp"
+
+path_crc1 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_" + name1 + ".pth"
+path_crc2 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_" + name2 + ".pth"
+
+data = torch.load(path_crc1, map_location='cpu')
+data2 = torch.load(path_crc2, map_location='cpu')
 osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_Osem.pth", map_location='cpu')
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~CRC Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 
-L1 = np.array([0, 0, data['4'][349], data['3'][349], data['2'][349], data['1'][349]])
-L2 = np.array([0, 0, data2['4'][349], data2['3'][399], data2['2'][399], data2['1'][399]])
+L1 = np.array([0, 0, data['4'][399], data['3'][399], data['2'][399], data['1'][399]])
+L2 = np.array([0, 0, data2['4'][349], data2['3'][349], data2['2'][349], data2['1'][349]])
 Losem = np.array([0, 0, osem['4'][0], osem['3'][0], osem['2'][0], osem['1'][0]])
 
 # coeffs
@@ -50,7 +55,7 @@ lin_L = np.linspace(0, max(L), int(max(L)*10))
 plt.figure(figsize=(10, 5))
 
 # scatter
-plt.scatter(L, L2, label='CRC ResNet_Runet_noAsc_MSE_400_IEC', color='b')
+plt.scatter(L, L2, label='CRC ResNetscale_Runet_MSE_400_IEC', color='b')
 plt.scatter(L, L1, label='CRC ResNet3D Runet MSE 350', color='r')
 plt.scatter(L, Losem, label='CRC Osem', color='g')
 
@@ -80,10 +85,11 @@ plt.show()
 
 
 #----------------------------------------------------------------------------------------------------------------------------------------------#
+path_cnr1 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/cnr_" + name1 + ".pth"
+path_cnr2 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/cnr_" + name2 + ".pth"
 
-
-data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/cnr_ResNet3D_Runet_MSE_350_IEC_Exp.pth", map_location='cpu')
-data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/cnr_ResNet_Runet_noAsc_MSE_400_IEC.pth", map_location='cpu')
+data = torch.load(path_cnr1, map_location='cpu')
+data2 = torch.load(path_cnr2, map_location='cpu')
 osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/cnr_Osem.pth", map_location='cpu')
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~CNR Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
@@ -111,22 +117,22 @@ derive2_4 = np.gradient(sphere2_4)
 plt.figure(figsize=(20, 10))
 plt.subplot(2,2,1)
 plt.plot(derive1_1, label='ResNet3D Runet MSE 350 Sphere 1', color = 'r')
-plt.plot(derive2_1, label='ResNet_Runet_noAsc_MSE_400_IEC', color = 'b')
+plt.plot(derive2_1, label='ResNetscale_Runet_MSE_400_IEC', color = 'b')
 plt.xlabel('Sphere 1')
 plt.ylabel('CNR gradient Value')
 plt.subplot(2,2,2)
 plt.plot(derive1_2, label='ResNet3D Runet MSE 350 Sphere 2', color = 'r')
-plt.plot(derive2_2, label='ResNet_Runet_noAsc_MSE_400_IEC', color = 'b')
+plt.plot(derive2_2, label='ResNetscale_Runet_MSE_400_IEC', color = 'b')
 plt.xlabel('Sphere 2')
 plt.ylabel('CNR gradient Value')
 plt.subplot(2,2,3)
 plt.plot(derive1_3, label='ResNet3D Runet MSE 350 Sphere 3', color = 'r')
-plt.plot(derive2_3, label='ResNet_Runet_noAsc_MSE_400_IEC', color = 'b')
+plt.plot(derive2_3, label='ResNetscale_Runet_MSE_400_IEC', color = 'b')
 plt.xlabel('Sphere 3')
 plt.ylabel('CNR gradient Value')
 plt.subplot(2,2,4)
 plt.plot(derive1_4, label='ResNet3D Runet MSE 350 Sphere 4', color = 'r')
-plt.plot(derive2_4, label='ResNet_Runet_noAsc_MSE_400_IEC', color = 'b')
+plt.plot(derive2_4, label='ResNetscale_Runet_MSE_400_IEC', color = 'b')
 plt.xlabel('Sphere 4')
 plt.ylabel('CNR gradient Value')
 plt.suptitle('CNR gradient Value vs Iteration')
@@ -136,16 +142,18 @@ plt.show()
 
 
 #----------------------------------------------------------------------------------------------------------------------------------------------#
+path_rc1 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_" + name1 + ".pth"
+path_rc2 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_" + name2 + ".pth"
+path_rc_osem = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_Osem.pth"
 
-
-data = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_ResNet3D_Runet_MSE_350_IEC_Exp.pth", map_location='cpu')
-data2 = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_ResNet_Runet_noAsc_MSE_400_IEC.pth", map_location='cpu')
-osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_Osem.pth", map_location='cpu')
+data = torch.load(path_rc1, map_location='cpu')
+data2 = torch.load(path_rc2, map_location='cpu')
+osem = torch.load(path_rc_osem, map_location='cpu')
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~RC Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 
-L1 = np.array([0, 0, data['4'][349], data['3'][349], data['2'][349], data['1'][349]])
-L2 = np.array([0, 0, data2['4'][349], data2['3'][399], data2['2'][399], data2['1'][399]])
+L1 = np.array([0, 0, data['4'][399], data['3'][399], data['2'][399], data['1'][399]])
+L2 = np.array([0, 0, data2['4'][349], data2['3'][349], data2['2'][349], data2['1'][349]])
 Losem = np.array([0, 0, osem['4'][0], osem['3'][0], osem['2'][0], osem['1'][0]])
 
 # coeffs
@@ -166,7 +174,7 @@ lin_L = np.linspace(0, max(L), int(max(L)*10))
 plt.figure(figsize=(10, 5))
 
 # scatter
-plt.scatter(L, L2, label='RC ResNet_Runet_noAsc_MSE_400_IEC', color='b')
+plt.scatter(L, L2, label='RC ResNetscale_Runet_MSE_400_IEC', color='b')
 plt.scatter(L, L1, label='RC ResNet3D Runet MSE 350', color='r')
 plt.scatter(L, Losem, label='RC Osem', color='g')
 
