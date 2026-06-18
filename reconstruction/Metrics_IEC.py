@@ -30,7 +30,7 @@ def rescale(recon, labels, src):
     :param torch.Tensor labels: labels of the image.
     :param torch.Tensor src: source image.
     """
-    bg_mask = labels == 2
+    bg_mask = labels == 1
 
     scale = src[bg_mask].mean() / recon[bg_mask].mean()
     recon_scale = recon * scale
@@ -99,7 +99,7 @@ def CRC(recon, sphere_label, labels, src):
     :param torch.Tensor labels: labels of the image.
     :param torch.Tensor src: source image.
     """
-    
+    recon = rescale(recon, labels, src)
     bg = recon[labels == 1]
     sp = recon[labels == sphere_label]
 
@@ -112,6 +112,11 @@ def CRC(recon, sphere_label, labels, src):
     mean_bg_src = bg_src.mean()
     mean_sp_src = sp_src.mean()
 
+    diff_recon = mean_sp - mean_bg
+    diff_src = mean_sp_src - mean_bg_src
+
+    crc_absolute = diff_recon / (diff_src + 1e-08)
+
     crc = ((mean_sp / (mean_bg + 1e-08)) - 1) / ((mean_sp_src / (mean_bg_src + 1e-08)) - 1)
 
-    return crc.item()
+    return (crc.item(), crc_absolute.item())

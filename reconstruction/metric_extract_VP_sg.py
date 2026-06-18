@@ -81,15 +81,15 @@ def local_metrics( DATA_PATH, IMG_PATH, NET_NAME,  RM=False) :
     """Return a dict composed of the list of the local metrics (VAA, RC) for all patients,
     the mask used are : liver, pancreas, gallbladder and kidney (lesions are comming) 
     
-    Args : 
+    Args ~ 
 
     DATA_PATH (str) : The path to the data (where to find the source and RM results)
     IMG_PATH (str) : The output path of the net you want to evaluate (MUST BE TO THE FORM OF "IMG_PATHpatient_x.nii.gz")
     NET_NAME (str) : Name of your network
     RM (bool) : If you want to see the value of the metric for RM (IMG_Path is useless in that case)
     
-    Returns : 
-    
+    Returns ~ 
+
     dict : a dictionnary of list of metric results for each patient (metric : list(patient))
     """
 

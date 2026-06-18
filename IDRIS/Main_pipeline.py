@@ -225,7 +225,7 @@ class Sino_Net(nn.Module):
         else : 
             self.batch_size = 1
 
-        self.cnn = ResNet_scaled()
+        self.cnn = RUNet()
         self.cnn2 = RUNet()
         self.relu = nn.ReLU()
         self.sigma_scale = sigma_scale
@@ -425,6 +425,7 @@ class Reconstruction():
                             #saving the direct reconstruction into a dedicated folder
                             k += 1
                             recon = self.recon_img(self.proj)[k].squeeze(0) * torch.pi / self.system_matrix[k].proj_meta.shape[0]
+                            recon = torch.transpose(recon, 0, 2)
                             out = patient + ".nii.gz"
                             save_image(Path("apply_img/direct_recon")/out, recon)
 
@@ -445,12 +446,15 @@ class Reconstruction():
                                 optimizer.step()
                                 optimizer.zero_grad()
                             recon_overfitted = cloned[k].squeeze(0) * torch.pi / self.system_matrix[k].proj_meta.shape[0]
+                            recon_overfitted = torch.transpose(recon_overfitted, 0, 2)
                             save_image(Path("apply_img/overfitted_recon")/ patient + ".nii.gz", recon_overfitted)
                         return
 
                 # sino = self.fbpnet(self.proj)
                 filtred_bp = self.recon_img(self.proj)
                 recon = filtred_bp * torch.pi / self.system_matrix.proj_meta.shape[0]
+                if DATA_DIR.endswith("IEC_Exp") :
+                    recon = torch.transpose(recon, 0, 2)
                 out = name + ".nii.gz"
 
 

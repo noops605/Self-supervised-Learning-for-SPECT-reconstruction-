@@ -22,20 +22,24 @@ def split_list(alist, wanted_parts=1):
 
 L = np.array([4.2, 9.2, 20.6, 44.6, 92, 212.2])
 name1 = "ResNetscale_Runet_MSE_400_IEC_Exp"
-name2 = "ResNet3D_Runet_MSE_350_IEC_Exp"
+name2 = "ResNet133scale_Runet_MSE_400_IEC_Exp"
+name3 = "Runet_Runet_MSE_400_IEC_Exp"
 
 path_crc1 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_" + name1 + ".pth"
 path_crc2 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_" + name2 + ".pth"
+path_crc3 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_" + name3 + ".pth"
 
 data = torch.load(path_crc1, map_location='cpu')
 data2 = torch.load(path_crc2, map_location='cpu')
-osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_Osem.pth", map_location='cpu')
+data3 = torch.load(path_crc3, map_location='cpu')
+osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_OSEM_IEC.pth", map_location='cpu')
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~CRC Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 
-L1 = np.array([0, 0, data['4'][399], data['3'][399], data['2'][399], data['1'][399]])
-L2 = np.array([0, 0, data2['4'][349], data2['3'][349], data2['2'][349], data2['1'][349]])
-Losem = np.array([0, 0, osem['4'][0], osem['3'][0], osem['2'][0], osem['1'][0]])
+L1 = np.array([0, 0, data['4'], data['3'], data['2'], data['1']])
+L2 = np.array([0, 0, data2['4'], data2['3'], data2['2'], data2['1']])
+L3 = np.array([0, 0, data3['4'], data3['3'], data3['2'], data3['1']])
+Losem = np.array([0, 0, osem['4'], osem['3'], osem['2'], osem['1']])
 
 # coeffs
 coeffs1 = [[(L1[k]-L1[k+1])/(L[k]-L[k+1]),
@@ -46,6 +50,11 @@ coeffs2 = [[(L2[k]-L2[k+1])/(L[k]-L[k+1]),
             L2[k] - L[k]*(L2[k]-L2[k+1])/(L[k]-L[k+1])]
            for k in range(len(L)-1)]
 
+coeffs3 = [[(L3[k]-L3[k+1])/(L[k]-L[k+1]),
+            L3[k] - L[k]*(L3[k]-L3[k+1])/(L[k]-L[k+1])]
+           for k in range(len(L)-1)]
+
+
 coeffsosem = [[(Losem[k]-Losem[k+1])/(L[k]-L[k+1]),
             Losem[k] - L[k]*(Losem[k]-Losem[k+1])/(L[k]-L[k+1])]
            for k in range(len(L)-1)]
@@ -55,9 +64,11 @@ lin_L = np.linspace(0, max(L), int(max(L)*10))
 plt.figure(figsize=(10, 5))
 
 # scatter
-plt.scatter(L, L2, label='CRC ResNetscale_Runet_MSE_400_IEC', color='b')
-plt.scatter(L, L1, label='CRC ResNet3D Runet MSE 350', color='r')
-plt.scatter(L, Losem, label='CRC Osem', color='g')
+plt.scatter(L, L3, label=' Runet Runet', color='y')
+plt.scatter(L, L2, label=' ResNet133 Runet', color='b')
+plt.scatter(L, L1, label=' ResNet Runet', color='r')
+
+plt.scatter(L, Losem, label=' Osem', color='g')
 
 # segments
 for k in range(len(L)-1):
@@ -69,10 +80,13 @@ for k in range(len(L)-1):
 
     y1 = coeffs1[k][0]*x_seg + coeffs1[k][1]
     y2 = coeffs2[k][0]*x_seg + coeffs2[k][1]
+    y3 = coeffs3[k][0]*x_seg + coeffs3[k][1]
     yosem = coeffsosem[k][0]*x_seg + coeffsosem[k][1]
+
 
     plt.plot(x_seg, y2, color='b')
     plt.plot(x_seg, y1, color='r')
+    plt.plot(x_seg, y3, color='y')
     plt.plot(x_seg, yosem, color='g')
 
 plt.xlabel('Volume')
@@ -85,6 +99,82 @@ plt.show()
 
 
 #----------------------------------------------------------------------------------------------------------------------------------------------#
+
+path_crc_absolute1 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_absolute_" + name1 + ".pth"
+path_crc_absolute2 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_absolute_" + name2 + ".pth"
+path_crc_absolute3 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_absolute_" + name3 + ".pth"
+
+data = torch.load(path_crc_absolute1, map_location='cpu')
+data2 = torch.load(path_crc_absolute2, map_location='cpu')
+data3 = torch.load(path_crc_absolute3, map_location='cpu')
+osem = torch.load("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_absolute_OSEM_IEC.pth", map_location='cpu')
+
+print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~CRC absolute Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+
+L1 = np.array([0, 0, data['4'], data['3'], data['2'], data['1']])
+L2 = np.array([0, 0, data2['4'], data2['3'], data2['2'], data2['1']])
+L3 = np.array([0, 0, data3['4'], data3['3'], data3['2'], data3['1']])
+Losem = np.array([0, 0, osem['4'], osem['3'], osem['2'], osem['1']])
+
+# coeffs
+coeffs1 = [[(L1[k]-L1[k+1])/(L[k]-L[k+1]),
+            L1[k] - L[k]*(L1[k]-L1[k+1])/(L[k]-L[k+1])]
+           for k in range(len(L)-1)]
+
+coeffs2 = [[(L2[k]-L2[k+1])/(L[k]-L[k+1]),
+            L2[k] - L[k]*(L2[k]-L2[k+1])/(L[k]-L[k+1])]
+           for k in range(len(L)-1)]
+
+coeffs3 = [[(L3[k]-L3[k+1])/(L[k]-L[k+1]),
+            L3[k] - L[k]*(L3[k]-L3[k+1])/(L[k]-L[k+1])]
+           for k in range(len(L)-1)]
+
+
+coeffsosem = [[(Losem[k]-Losem[k+1])/(L[k]-L[k+1]),
+            Losem[k] - L[k]*(Losem[k]-Losem[k+1])/(L[k]-L[k+1])]
+           for k in range(len(L)-1)]
+
+lin_L = np.linspace(0, max(L), int(max(L)*10))
+
+plt.figure(figsize=(10, 5))
+
+# scatter
+plt.scatter(L, L3, label=' Runet Runet', color='y')
+plt.scatter(L, L2, label=' ResNet133 Runet', color='b')
+plt.scatter(L, L1, label=' ResNet Runet', color='r')
+
+plt.scatter(L, Losem, label=' Osem', color='g')
+
+# segments
+for k in range(len(L)-1):
+
+    start = int(L[k]*10)
+    end = int(L[k+1]*10)
+
+    x_seg = lin_L[start:end]
+
+    y1 = coeffs1[k][0]*x_seg + coeffs1[k][1]
+    y2 = coeffs2[k][0]*x_seg + coeffs2[k][1]
+    y3 = coeffs3[k][0]*x_seg + coeffs3[k][1]
+    yosem = coeffsosem[k][0]*x_seg + coeffsosem[k][1]
+
+
+    plt.plot(x_seg, y2, color='b')
+    plt.plot(x_seg, y1, color='r')
+    plt.plot(x_seg, y3, color='y')
+    plt.plot(x_seg, yosem, color='g')
+
+plt.xlabel('Volume')
+plt.ylabel('CRC absoluteValue')
+plt.title('CRC absolute Value vs Volume')
+plt.xticks(L)
+plt.legend()
+plt.grid()
+plt.show()
+
+
+#----------------------------------------------------------------------------------------------------------------------------------------------#
+'''
 path_cnr1 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/cnr_" + name1 + ".pth"
 path_cnr2 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/cnr_" + name2 + ".pth"
 
@@ -139,22 +229,25 @@ plt.suptitle('CNR gradient Value vs Iteration')
 plt.legend()
 plt.grid()
 plt.show()
-
+'''
 
 #----------------------------------------------------------------------------------------------------------------------------------------------#
 path_rc1 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_" + name1 + ".pth"
 path_rc2 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_" + name2 + ".pth"
-path_rc_osem = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_Osem.pth"
+path_rc3 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_" + name3 + ".pth"
+path_rc_osem = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/rc_OSEM_IEC.pth"
 
 data = torch.load(path_rc1, map_location='cpu')
 data2 = torch.load(path_rc2, map_location='cpu')
+data3 = torch.load(path_rc3, map_location='cpu')
 osem = torch.load(path_rc_osem, map_location='cpu')
 
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~RC Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 
-L1 = np.array([0, 0, data['4'][399], data['3'][399], data['2'][399], data['1'][399]])
-L2 = np.array([0, 0, data2['4'][349], data2['3'][349], data2['2'][349], data2['1'][349]])
-Losem = np.array([0, 0, osem['4'][0], osem['3'][0], osem['2'][0], osem['1'][0]])
+L1 = np.array([0, 0, data['4'], data['3'], data['2'], data['1']])
+L2 = np.array([0, 0, data2['4'], data2['3'], data2['2'], data2['1']])
+L3 = np.array([0, 0, data3['4'], data3['3'], data3['2'], data3['1']])
+Losem = np.array([0, 0, osem['4'], osem['3'], osem['2'], osem['1']])
 
 # coeffs
 coeffs1 = [[(L1[k]-L1[k+1])/(L[k]-L[k+1]),
@@ -163,6 +256,10 @@ coeffs1 = [[(L1[k]-L1[k+1])/(L[k]-L[k+1]),
 
 coeffs2 = [[(L2[k]-L2[k+1])/(L[k]-L[k+1]),
             L2[k] - L[k]*(L2[k]-L2[k+1])/(L[k]-L[k+1])]
+           for k in range(len(L)-1)]
+
+coeffs3 = [[(L3[k]-L3[k+1])/(L[k]-L[k+1]),
+            L3[k] - L[k]*(L3[k]-L3[k+1])/(L[k]-L[k+1])]
            for k in range(len(L)-1)]
 
 coeffsosem = [[(Losem[k]-Losem[k+1])/(L[k]-L[k+1]),
@@ -174,9 +271,10 @@ lin_L = np.linspace(0, max(L), int(max(L)*10))
 plt.figure(figsize=(10, 5))
 
 # scatter
-plt.scatter(L, L2, label='RC ResNetscale_Runet_MSE_400_IEC', color='b')
-plt.scatter(L, L1, label='RC ResNet3D Runet MSE 350', color='r')
-plt.scatter(L, Losem, label='RC Osem', color='g')
+plt.scatter(L, L3, label=' Runet Runet', color='y')
+plt.scatter(L, L2, label=' ResNet133 Runet', color='b')
+plt.scatter(L, L1, label=' ResNet Runet', color='r')
+plt.scatter(L, Losem, label=' Osem', color='g')
 
 # segments
 for k in range(len(L)-1):
@@ -188,10 +286,12 @@ for k in range(len(L)-1):
 
     y1 = coeffs1[k][0]*x_seg + coeffs1[k][1]
     y2 = coeffs2[k][0]*x_seg + coeffs2[k][1]
+    y3 = coeffs3[k][0]*x_seg + coeffs3[k][1]
     yosem = coeffsosem[k][0]*x_seg + coeffsosem[k][1]
 
     plt.plot(x_seg, y2, color='b')
     plt.plot(x_seg, y1, color='r')
+    plt.plot(x_seg, y3, color='y')
     plt.plot(x_seg, yosem, color='g')
 
 plt.xlabel('Volume')

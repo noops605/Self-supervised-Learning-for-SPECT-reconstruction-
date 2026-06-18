@@ -47,8 +47,8 @@ Losem = np.array([CRC_osem['Liver'][0], CRC_osem['Kidney'][0], CRC_osem['Colon']
 
 plt.figure(figsize=(8, 5))
 
-plt.scatter(L, L1, label='CRC' + name, color='red')
-plt.scatter(L, L2, label='CRC' + name2, color='green')
+plt.scatter(L, L1, label='CRC ' + name, color='red')
+plt.scatter(L, L2, label='CRC ' + name2, color='green')
 plt.scatter(L, Losem, label='CRC Osem', color='blue')
 
 plt.xlabel('Organ')
@@ -139,8 +139,8 @@ Losem = np.array([RC_osem['Liver'][0], RC_osem['Kidney'][0], RC_osem['Colon'][0]
 
 plt.figure(figsize=(8, 5))
 
-plt.scatter(L, L1, label='RC' + name, color='red')
-plt.scatter(L, L2, label='RC' + name2, color='green')
+plt.scatter(L, L1, label='RC ' + name, color='red')
+plt.scatter(L, L2, label='RC ' + name2, color='green')
 plt.scatter(L, Losem, label='RC Osem', color='blue')
 
 plt.xlabel('Organ')
