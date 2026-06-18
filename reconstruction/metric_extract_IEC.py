@@ -21,9 +21,9 @@ def split_list(alist, wanted_parts=1):
 
 
 L = np.array([4.2, 9.2, 20.6, 44.6, 92, 212.2])
-name1 = "ResNetscale_Runet_MSE_400_IEC_Exp"
-name2 = "ResNet133scale_Runet_MSE_400_IEC_Exp"
-name3 = "Runet_Runet_MSE_400_IEC_Exp"
+name1 = "ResNet_Runet_MSE_800_IEC_Exp"
+name2 = "ResNet133_Runet_MSE_800_IEC_Exp"
+name3 = "Runet_Runet_MSE_800_IEC_Exp"
 
 path_crc1 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_" + name1 + ".pth"
 path_crc2 = "/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Metrics/crc_" + name2 + ".pth"

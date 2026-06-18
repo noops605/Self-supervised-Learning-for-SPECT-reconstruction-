@@ -4,7 +4,7 @@ import SimpleITK as sitk
 from pathlib import Path
 from reconstruction.Metrics_IEC import CRC, RC
 from utils.data_utils import open_image
-names = ["ResNetscale_Runet_MSE_400_IEC_Exp", "Runet_Runet_MSE_400_IEC_Exp", "ResNet133scale_Runet_MSE_400_IEC_Exp", "OSEM_IEC"]
+names = ["ResNet_Runet_MSE_800_IEC_Exp", "Runet_Runet_MSE_800_IEC_Exp", "ResNet133_Runet_MSE_800_IEC_Exp"]
 
 for name in names : 
     path_recon = Path("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Images/" + name + ".nii.gz")
