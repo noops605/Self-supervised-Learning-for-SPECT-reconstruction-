@@ -1,6 +1,7 @@
 import pickle
 import json
 import sys
+import pandas as pd
 import torch
 import numpy as np
 import matplotlib.pyplot as plt
@@ -8,17 +9,21 @@ import h5py
 from pathlib import Path
 from utils.data_utils import open_image 
 from reconstruction.Metrics_VP import CNR, RC, CRC
+from reconstruction.metrics_views_VP_sg import dataframe_to_latex
 
 L = np.array(['Liver', 'Kidney', 'Colon'])
 tensor = torch.tensor([1, 2, 1, 4, 1])
 print(tensor[tensor == 1])
 
-data ="/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Images/ResNet3D_Runet_MSE_400_VP0.nii.gz"
-data2 = "/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Images/ResNet3D_Runet_MSE_400_VP0_NoTransposeConv.nii.gz"
+data ="/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Images/ResNet133_Runet_MSE_800_VP0.nii.gz"
+data2 = "/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Images/ResNetscale_Runet_MSE_800_VP0.nii.gz"
+data3 = "/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Images/Runet_Runet_MSE_800_VP0.nii.gz"
+
 osem = "/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Images/OSEM_VP0.nii.gz"
 
 name = data.split("/")[-1].split(".nii.gz")[0]
 name2 = data2.split("/")[-1].split(".nii.gz")[0]
+name3 = data3.split("/")[-1].split(".nii.gz")[0]
 def metric_from_images(data, metric) :
     img = open_image(data)
     source = open_image("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/source.nii.gz")
@@ -36,36 +41,46 @@ print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~CRC Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
 
 CRC_data = metric_from_images(data, "CRC")
 CRC_data2 = metric_from_images(data2, "CRC")
+CRC_data3 = metric_from_images(data3, "CRC")
 CRC_osem = metric_from_images(osem, "CRC")
 
-L1 = np.array([CRC_data['Liver'][0], CRC_data['Kidney'][0], CRC_data['Colon'][0]])
-L2 = np.array([CRC_data2['Liver'][0], CRC_data2['Kidney'][0], CRC_data2['Colon'][0]])
-Losem = np.array([CRC_osem['Liver'][0], CRC_osem['Kidney'][0], CRC_osem['Colon'][0]])
+reconstructor_list = [name, name2, name3, "Osem"]
 
-# scatter
-#plt.scatter(L, L2, label='CRC ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color='b')
+organ_list = ['Liver', 'Kidney', 'Colon']
 
-plt.figure(figsize=(8, 5))
+L_recon_dataframe = []
+L_organ_dataframe = []
 
-plt.scatter(L, L1, label='CRC ' + name, color='red')
-plt.scatter(L, L2, label='CRC ' + name2, color='green')
-plt.scatter(L, Losem, label='CRC Osem', color='blue')
+for recon in reconstructor_list:
+    for organ in organ_list:
+        L_recon_dataframe.append(recon)
+        L_organ_dataframe.append(organ)
 
-plt.xlabel('Organ')
-plt.ylabel('CRC Value')
+CRC_values = []
 
-ymin, ymax = plt.ylim()
-step = 0.005
-plt.yticks(np.arange(0., 1.2, 10*step))
-plt.gca().set_yticks(np.arange(0.9, 1.2, step), minor=True)
+for recon in reconstructor_list:
+    for organ in organ_list : 
+        if recon == "Osem" :
+            CRC_values.append(float(CRC_osem[organ][0]))
+        elif recon == name : 
+            CRC_values.append(float(CRC_data[organ][0]))
+        elif recon == name2 : 
+            CRC_values.append(float(CRC_data2[organ][0]))
+        elif recon == name3 : 
+            CRC_values.append(float(CRC_data3[organ][0]))
 
-plt.grid(which = 'major',axis='y', linestyle='-', alpha=0.7)
-plt.grid(which = 'minor',axis='y', linestyle='--', alpha=0.3)
+dataframe_local_dict = {'reconstructor' : L_recon_dataframe,
+                        'organ' : L_organ_dataframe,
+                        'values' : CRC_values}
 
-plt.legend()
+df = pd.DataFrame(dataframe_local_dict)
 
-plt.tight_layout()
-plt.show()
+table = df.pivot_table(index='organ',
+                    columns='reconstructor',
+                    values='values')
+print(table)
+print(dataframe_to_latex(table, caption="CRC values for different reconstructions and organs", label="tab:crc_values", float_format="%.4f"))
+
 
 #----------------------------------------------------------------------------------------------------------------------------------------------#
 
@@ -128,36 +143,50 @@ print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~CNR Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~RC Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 RC_data = metric_from_images(data, "RC")
 RC_data2 = metric_from_images(data2, "RC")
+RC_data3 = metric_from_images(data3, "RC")
 RC_osem = metric_from_images(osem, "RC")
 
 L1 = np.array([RC_data['Liver'][0], RC_data['Kidney'][0], RC_data['Colon'][0]])
 L2 = np.array([RC_data2['Liver'][0], RC_data2['Kidney'][0], RC_data2['Colon'][0]])
+L3 = np.array([RC_data3['Liver'][0], RC_data3['Kidney'][0], RC_data3['Colon'][0]])
 Losem = np.array([RC_osem['Liver'][0], RC_osem['Kidney'][0], RC_osem['Colon'][0]])
 
-# scatter
-#plt.scatter(L, L2, label='RC ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color='b')
+reconstructor_list = [name, name2, name3, "Osem"]
 
-plt.figure(figsize=(8, 5))
+organ_list = ['Liver', 'Kidney', 'Colon']
 
-plt.scatter(L, L1, label='RC ' + name, color='red')
-plt.scatter(L, L2, label='RC ' + name2, color='green')
-plt.scatter(L, Losem, label='RC Osem', color='blue')
+L_recon_dataframe = []
+L_organ_dataframe = []
 
-plt.xlabel('Organ')
-plt.ylabel('RC Value')
+for recon in reconstructor_list:
+    for organ in organ_list:
+        L_recon_dataframe.append(recon)
+        L_organ_dataframe.append(organ)
 
-ymin, ymax = plt.ylim()
-step = 0.005
-plt.yticks(np.arange(0.9, 1.2, 10*step))
-plt.gca().set_yticks(np.arange(0.9, 1.2, step), minor=True)
+RC_values = []
 
-plt.grid(which = 'major',axis='y', linestyle='-', alpha=0.7)
-plt.grid(which = 'minor',axis='y', linestyle='--', alpha=0.3)
+for recon in reconstructor_list:
+    for organ in organ_list : 
+        if recon == "Osem" :
+            RC_values.append(float(RC_osem[organ][0]))
+        elif recon == name : 
+            RC_values.append(float(RC_data[organ][0]))
+        elif recon == name2 : 
+            RC_values.append(float(RC_data2[organ][0]))
+        elif recon == name3 : 
+            RC_values.append(float(RC_data3[organ][0]))
 
-plt.legend()
+dataframe_local_dict = {'reconstructor' : L_recon_dataframe,
+                        'organ' : L_organ_dataframe,
+                        'values' : RC_values}
 
-plt.tight_layout()
-plt.show()
+df = pd.DataFrame(dataframe_local_dict)
+
+table = df.pivot_table(index='organ',
+                    columns='reconstructor',
+                    values='values')
+print(table)
+print(dataframe_to_latex(table, caption="RC values for different reconstructions and organs", label="tab:rc_values", float_format="%.4f"))
 
 
 #----------------------------------------------------------------------------------------------------------------------------------------------#
