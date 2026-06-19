@@ -35,7 +35,7 @@ def metric_from_images(data, metric) :
         if metric == "RC" :
             DATA_metric[name].append(RC(img, region, labels_organs, source))
         elif metric == "CRC" :
-            DATA_metric[name].append(CNR(img, region, labels_organs))
+            DATA_metric[name].append(CRC(img, region, labels_organs, source))
     return DATA_metric
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~CRC Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 
