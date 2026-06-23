@@ -190,53 +190,27 @@ print(dataframe_to_latex(table, caption="RC values for different reconstructions
 
 
 #----------------------------------------------------------------------------------------------------------------------------------------------#
-sys.exit()
-
-data = open_image("/home/rmilhoud/SPECT_self_sup_denoising-main/VP/0/Images/NRMSE_Runet_Runet_MSE_400_VP0_neighboor_noTranspose.nii.gz")
-data2 = open_image("/home/rmilhoud/SPECT_self_sup_denoising-main/IEC_Exp/Images/NRMSE_ResNet_Runet_RegularisationLoss_400_IEC_ExpV4.nii.gz")
-
-print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~NRMSE Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
-
-plt.figure(figsize=(10, 5))
-plt.plot(data, label='NRMSE ResNet_Runet_RegularisationLoss_400_IEC_Exp', color = 'b')
-#plt.plot(data2, label='NRMSE ResNet_Runet_RegularisationLoss_400_IEC_ExpV4', color = 'r')
-plt.xlabel('Iteration')
-plt.ylabel('NRMSE Value')
-plt.title('NRMSE Value vs Iteration')
-plt.legend()
-plt.grid()
-plt.show()
 
 
 #----------------------------------------------------------------------------------------------------------------------------------------------#
 
 
 data = torch.load(
-    "/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Metrics/loss_Runet_Runet_MSE_60_5_VP_sg.pth",
+    "/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Metrics/loss_Runet_FBP_Runet_60_VP_sg.pth",
     map_location='cpu'
 )
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~Loss Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 np_data = np.array(data)
 block_size = 150
 num_blocks = len(np_data) // block_size
-for i in range(num_blocks):
-    start = i * block_size
-    end = start + block_size
-    block = np_data[start:end]
-    argmax_local = np.argmax(block)
-    print(f"Block {i} — argmax index in block: {argmax_local}")
+
 plt.figure(figsize=(10, 5))
 # Courbe de la loss
-plt.plot(data, label='Loss Runet_Runet_MSE_60_VP_sg', color='b')
-# Points rouges aux itérations multiples de 115
-indices = np.arange(len(data))
-mask94 = indices % 94 == 0
-mask91 = indices % 91 == 0
-plt.scatter(indices[mask94], np.array(data)[mask94], color='r', s=25, label='Every 94 iterations')
-plt.scatter(indices[mask91], np.array(data)[mask91], color='g', s=25, label='Every 91 iterations')
+plt.plot(data, label='Runet FBP Runet', color='b')
+
 plt.xlabel('Iteration')
 plt.ylabel('Loss Value')
-plt.title('Loss Value vs Iteration')
+plt.title('')
 plt.legend()
 plt.grid()
 plt.show()
