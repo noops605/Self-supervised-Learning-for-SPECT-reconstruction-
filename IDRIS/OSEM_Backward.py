@@ -12,8 +12,6 @@ import json
 import time
 import h5py
 
-import Metrics_VP
-import Metrics_IEC
 from typing import TYPE_CHECKING, Callable
 
 if TYPE_CHECKING:
@@ -25,8 +23,7 @@ from pytomography.io.SPECT import dicom
 from pytomography.likelihoods import PoissonLogLikelihood
 from pytomography.algorithms.preconditioned_gradient_ascent import OSEM
 from pytomography.metadata.SPECT import spect_metadata
-from Metrics_IEC import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
-from Metrics_VP import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
+from utils.data_utils import load_mha_as_torch
 from self_augmentation import Augmentation
 from matplotlib.widgets import Slider
 from NET import ResNet, ResNet_133
@@ -406,27 +403,6 @@ class Reconstruction():
                 
                 self.LOSS[name].append(loss.item())
 
-                with torch.no_grad() :
-
-                    recon_ep = recon * torch.pi / self.system_matrix.proj_meta.shape[0]
-
-                if DATA_DIR.endswith("IEC_Exp"):
-                            metrics = Metrics_IEC
-                            n_regions = 4
-                elif DATA_DIR.endswith('VP/0') :
-                            metrics = Metrics_VP
-                            n_regions = 3
-                else : 
-                    n_regions = 0
-
-                if n_regions > 0 :     
-                    for k in range(n_regions):
-                        region = k + 2
-                        key = f"{k+1}"
-                        self.CNR[name][key].append(metrics.CNR(recon_ep, region, self.labels))
-                        self.RC[name][key].append(metrics.RC(recon_ep, region, self.labels, self.src))
-                        self.CRC[name][key].append(metrics.CRC(recon_ep, region, self.labels, self.src))
-                #elif DATA_DIR.endswith('VP_single_activity') :
 
                  
                 loss.backward()
@@ -435,16 +411,6 @@ class Reconstruction():
 
         torch.save(self.recon_img.state_dict(), directory / cnn_file)
         torch.save(self.LOSS[name], directory / loss_file)
-
-        if n_regions > 0 :
-
-            torch.save(self.NRMSE[name], directory / nrmse_file)
-
-            if local_metrics : 
-
-                torch.save(self.CNR[name], directory / cnr_file)
-                torch.save(self.RC[name], directory / rc_file)
-                torch.save(self.CRC[name], directory / crc_file)
 
         self.apply(file_name)
         end_time = time.perf_counter()

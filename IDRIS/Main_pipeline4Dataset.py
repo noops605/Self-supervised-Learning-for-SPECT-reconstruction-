@@ -12,8 +12,6 @@ import json
 import time
 import h5py
 
-import Metrics_VP
-import Metrics_IEC
 from typing import TYPE_CHECKING, Callable
 
 if TYPE_CHECKING:
@@ -23,8 +21,7 @@ from pytomography.transforms.SPECT import SPECTAttenuationTransform, SPECTPSFTra
 from pytomography.metadata.SPECT import SPECTObjectMeta, SPECTProjMeta
 from pytomography.io.SPECT import dicom
 from pytomography.metadata.SPECT import spect_metadata
-from Metrics_IEC import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
-from Metrics_VP import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
+from utils.data_utils import load_mha_as_torch
 from self_augmentation import Augmentation
 from matplotlib.widgets import Slider
 from NET import ResNet, ResNet_133
@@ -354,8 +351,6 @@ class Reconstruction():
 
 
                         ones = torch.ones(128,128,128).to(self.device)
-                        self.NRMSE['test_' + patient + '_' + name].append(NRMSE(recon.squeeze(0).squeeze(0), ones, torch.tensor(np.array(f[patient]['source'])).to(self.device)))
-
 
                         recon_overfitted = recon.squeeze(0).squeeze(0)
                         out = name + '_overfitted_' + patient + ".nii.gz"
@@ -363,7 +358,6 @@ class Reconstruction():
 
 
                         torch.save(self.LOSS['test_' + patient + '_' + name], self.directory / ("loss_" + patient + "_" + name + ".pth"))
-                        torch.save(self.NRMSE['test_' + patient + '_' + name], self.directory / ("nrmse_" + patient + "_" + name + ".pth"))
 
 
 def main():

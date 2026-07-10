@@ -12,8 +12,6 @@ import json
 import time
 import h5py
 
-import Metrics_VP
-import Metrics_IEC
 from typing import TYPE_CHECKING, Callable
 
 if TYPE_CHECKING:
@@ -23,8 +21,7 @@ from pytomography.transforms.SPECT import SPECTAttenuationTransform, SPECTPSFTra
 from pytomography.metadata.SPECT import SPECTObjectMeta, SPECTProjMeta
 from pytomography.io.SPECT import dicom
 from pytomography.metadata.SPECT import spect_metadata
-from Metrics_IEC import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
-from Metrics_VP import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
+from utils.data_utils import load_mha_as_torch
 from self_augmentation import Augmentation
 from matplotlib.widgets import Slider
 from NET import ResNet, ResNet_133

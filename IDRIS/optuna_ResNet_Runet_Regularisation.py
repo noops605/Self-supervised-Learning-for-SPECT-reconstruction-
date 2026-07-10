@@ -26,7 +26,8 @@ from pytomography.transforms.SPECT import SPECTAttenuationTransform, SPECTPSFTra
 from pytomography.metadata.SPECT import SPECTObjectMeta, SPECTProjMeta
 from pytomography.io.SPECT import dicom
 from pytomography.metadata.SPECT import spect_metadata
-from Metrics_IEC import load_mha_as_torch, rescale, NRMSE, CNR, RC, CRC
+from utils.data_utils import load_mha_as_torch
+from utils.DL_utils import NRMSE
 from self_augmentation import Augmentation
 from matplotlib.widgets import Slider
 from NET import ResNet_133

@@ -9,10 +9,9 @@ from reconstruction.metric_extract_VP_sg import global_metrics, local_metrics
 
 
 DATA_PATH = '/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/test.h5'
-IMG_PATH = ['/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images/Runet_RM2_MLEM_Runet_60_VP_sg',
-            '/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images/Runet_Runet_MSE_6050_VP_sg_overfitted_',
-            '/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images/Runet_MLEM_Runet_MSE_VP_sg_60']
-NET_NAME = ['Runet_RM2_MLEM_Runet','Runet_Runet_MSE_50','Runet_MLEM_Runet_MSE']
+IMG_PATH = ['/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images/RM_',
+            '/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Images/Runet_FBP_Runet_80_VP_sg']
+NET_NAME = ['OSEM','OSEM DoubleNet']
 
 def global_metric_table(DATA_PATH, IMG_PATH, NET_NAME): 
     #Generating the table of choosen Data reconstruction compare to Osem reconstruction
@@ -23,7 +22,7 @@ def global_metric_table(DATA_PATH, IMG_PATH, NET_NAME):
         global_dict_data.append(global_metrics(DATA_PATH = DATA_PATH, IMG_PATH = IMG_PATH[k], NET_NAME=NET_NAME[k]))
     global_dict_RM = global_metrics(DATA_PATH = DATA_PATH, IMG_PATH = None, NET_NAME=None, RM = True)
 
-    reconstructor_list = NET_NAME + ['RM']
+    reconstructor_list = NET_NAME
     metric_list = ['PSNR', 'NRMSE', 'NMAE']
 
     n_metrics = len(metric_list)
@@ -74,7 +73,7 @@ def local_metric_table(DATA_PATH, IMG_PATH, NET_NAME):
         local_dict_data.append(local_metrics(DATA_PATH = DATA_PATH, IMG_PATH = IMG_PATH[k], NET_NAME=NET_NAME[k]))
     local_dict_RM = local_metrics(DATA_PATH = DATA_PATH, IMG_PATH = None, NET_NAME=None,  RM = True)
     
-    reconstructor_list = NET_NAME + ['RM']
+    reconstructor_list = NET_NAME 
     organ_list = ['liver', 'kidney', 'spleen', 'gallbladder']
     metric_list = ['VAA', 'RC']
     table_list = []
