@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-from activation_fn import MetaSin
+from IDRIS.activation_fn import MetaSin
 
 
 def double_conv(input_channel, output_channel):
