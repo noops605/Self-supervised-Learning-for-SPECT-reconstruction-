@@ -22,12 +22,11 @@ from pytomography.metadata.SPECT import SPECTObjectMeta, SPECTProjMeta
 from pytomography.io.SPECT import dicom
 from pytomography.metadata.SPECT import spect_metadata
 from utils.data_utils import load_mha_as_torch
-from self_augmentation import Augmentation
 from matplotlib.widgets import Slider
-from NET import ResNet, ResNet_133
-from NET import RUNet
-from sure4SPECT import SurePGLoss
-from SPECTphysic import SPECTphysics
+from IDRIS.NET import ResNet, ResNet_133
+from IDRIS.NET import RUNet
+from IDRIS.sure4SPECT import SurePGLoss
+from IDRIS.SPECTphysic import SPECTphysics
 
 def open_image(path):
     r"""Read and convert a SimpleITK image to a PyTorch tensor. 
