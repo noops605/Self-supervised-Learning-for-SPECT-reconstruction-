@@ -160,7 +160,6 @@ class Sino_Net(nn.Module):
         super(Sino_Net, self).__init__()
 
         self.cnn = RUNet()
-        self.cnn2 = RUNet()
         self.norm = nn.InstanceNorm3d(1, affine=True)
 
     def forward(self, sino : torch.Tensor, physics : list[SPECTphysics]) -> torch.Tensor:
@@ -186,19 +185,8 @@ class Sino_Net(nn.Module):
         cnn_input = self.norm(sino)
 
         cnn_sino = self.cnn(cnn_input) 
-        L_bp = []
-        for batch in range(batch_size) : 
 
-            bp = (Projection_CNN.apply(physics[batch], cnn_sino[batch].squeeze(0), "backward"))
-            bp_norm = (bp - torch.mean(bp))/(torch.var(bp) + 1e-6)
-            L_bp.append(bp_norm)
-
-        bp_norm = torch.stack(L_bp,dim=0).unsqueeze(1)
-
-        cnn_bp = self.cnn2(bp_norm)
-    
-
-        return cnn_bp
+        return cnn_sino
 
 
 class Reconstruction():
@@ -214,7 +202,6 @@ class Reconstruction():
         self.system_matrix, self.proj = init(self.input_path)
         self.proj = self.proj.to(self.device)
         self.cnn1 = None
-        self.cnn2 = None
         self.recon_img = None
 
         self.LOSS = {}
@@ -233,9 +220,8 @@ class Reconstruction():
     
     def train(self, epochs, directory, file_name, load_weights = None) : 
 
-        loss_name = 'MSE'
+        loss_name = 'PGUNSURE'
         self.cnn1 = RUNet()
-        self.cnn2 = RUNet()
 
         name = str(file_name)
         self.directory = directory
@@ -259,7 +245,7 @@ class Reconstruction():
             self.recon_img = Sino_Net().to(self.device)
 
         optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
-        loss_fn = torch.nn.MSELoss()
+        loss_fn = SurePGLoss(sigma = 1e-1, gain = 40, second_derivative=True, unsure=True)
         self.recon_img.train()
 
         start_time = time.perf_counter()
@@ -281,7 +267,7 @@ class Reconstruction():
                 for k in range(self.batch_size) :
 
                     rec_fp = Projection_CNN.apply(self.batched_system_matrix[num_batch][k], recon[k].squeeze(0), "forward")
-                    loss += loss_fn(rec_fp,self.batched_proj[num_batch][k].squeeze(0))
+                    loss += loss_fn(y=rec_fp,x=self.batched_proj[num_batch][k].squeeze(0), physics = SPECTphysics, model=self.recon_img)
                 loss = loss/self.batch_size
             
                 self.LOSS[name].append(loss.item())
@@ -322,42 +308,6 @@ class Reconstruction():
                         recon = self.recon_img(test_proj[i], test_system_matrix[i])
                         out = name + patient + ".nii.gz"
                         save_image(Path("apply_img/direct_recon")/out, recon.squeeze(0).squeeze(0))
-
-                        #saving the overfitted reconstruction into a dedicated folder
-                        cloned = Sino_Net().to(self.device)
-                        cloned.load_state_dict(self.recon_img.state_dict())
-                        cloned.train()
-                        optimizer = torch.optim.Adam(cloned.parameters(), lr=1e-04)
-                        loss_fn = nn.MSELoss()
-                        self.LOSS['test_' + patient + '_' + name] = []
-                        self.NRMSE['test_' + patient + '_' + name] = []
-
-                for patient in f.keys() :
-                    #overtfiting training loop 
-                    for test_epochs in range (5) : 
-
-                        recon = cloned(test_proj[i], test_system_matrix[i])
-                        cloned_fp = Projection_CNN.apply(test_system_matrix[i][0], recon.squeeze(0).squeeze(0), "forward")
-                        loss = loss_fn(cloned_fp,test_proj[i].squeeze(0).squeeze(0))
-                        loss.backward()
-                        optimizer.step()
-                        optimizer.zero_grad()
-
-
-                        self.LOSS['test_' + patient + '_' + name].append(loss.item())
-                    with torch.no_grad() :
-
-                        cloned.eval()
-
-
-                        ones = torch.ones(128,128,128).to(self.device)
-
-                        recon_overfitted = recon.squeeze(0).squeeze(0)
-                        out = name + '_overfitted_' + patient + ".nii.gz"
-                        save_image(Path("apply_img/overfitted_recon")/out, recon_overfitted)
-
-
-                        torch.save(self.LOSS['test_' + patient + '_' + name], self.directory / ("loss_" + patient + "_" + name + ".pth"))
 
 
 def main():
