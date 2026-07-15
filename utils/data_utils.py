@@ -16,6 +16,18 @@ def save_image(path,image_torch):
     image_itk = sitk.GetImageFromArray(image_np)
     sitk.WriteImage(image_itk, path)
 
+def load_mha_as_torch(path, device):
+    r"""Load a .mha file and return it as a torch tensor on the given device.
+    Returns the tensor.
+    
+    :param str path: path to the .mha file.
+    :param torch.device device: device to load the tensor on.
+    """
+    img = sitk.ReadImage(path)
+    arr = sitk.GetArrayFromImage(img)
+    tensor = torch.from_numpy(arr).float().to(device)
+    return tensor
+
 def split_list(alist, wanted_parts=1):
     length = len(alist)
     return [ alist[i*length // wanted_parts: (i+1)*length // wanted_parts] 
