@@ -244,7 +244,11 @@ class Reconstruction():
                 recon = self.recon_img(self.batched_proj[num_batch], self.batched_system_matrix[num_batch])
 
                 for k in range(self.batch_size) :
-                    loss += loss_fn(x_net=recon[k].squeeze(0),y=self.batched_proj[num_batch][k].squeeze(0), physics = SPECTphysics, model=self.recon_img)
+                    loss += loss_fn(x_net=recon[k].squeeze(0),
+                                    y=self.batched_proj[num_batch][k].squeeze(0),
+                                    physics = SPECTphysics(system_matrix=self.batched_system_matrix[num_batch][k],
+                                                           device= self.device),
+                                    model=self.recon_img)
                 loss = loss/self.batch_size
             
                 self.LOSS[name].append(loss.item())
