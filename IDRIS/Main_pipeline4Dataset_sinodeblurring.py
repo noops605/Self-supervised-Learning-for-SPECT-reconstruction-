@@ -16,38 +16,18 @@ from typing import TYPE_CHECKING, Callable
 
 if TYPE_CHECKING:
     from deepinv.physics import Physics
+
 from pytomography.projectors.SPECT import SPECTSystemMatrix
 from pytomography.transforms.SPECT import SPECTAttenuationTransform, SPECTPSFTransform
 from pytomography.metadata.SPECT import SPECTObjectMeta, SPECTProjMeta
 from pytomography.io.SPECT import dicom
 from pytomography.metadata.SPECT import spect_metadata
-from utils.data_utils import load_mha_as_torch
+from utils.data_utils import load_mha_as_torch, open_image, save_image
 from matplotlib.widgets import Slider
 from IDRIS.NET import ResNet, ResNet_133
 from IDRIS.NET import RUNet
 from IDRIS.sure4SPECT import SurePGLoss
 from IDRIS.SPECTphysic import SPECTphysics
-
-def open_image(path):
-    r"""Read and convert a SimpleITK image to a PyTorch tensor. 
-    Returns the tensor.
-    
-    :param str path: path to the image file.
-    """
-    image_itk = sitk.ReadImage(path)
-    image_np = sitk.GetArrayFromImage(image_itk)
-    return torch.from_numpy(image_np)
-
-def save_image(path,image_torch):
-    r"""Save a PyTorch tensor as a SimpleITK image.
-    
-    :param str path: path to save the image file.
-    :param torch.Tensor image_torch: image to save.
-    """
-    image_np = image_torch.cpu().numpy().astype(np.float32)
-    image_itk = sitk.GetImageFromArray(image_np)
-    sitk.WriteImage(image_itk, path)
-
 
 def split_list(alist, wanted_parts=1):
     length = len(alist)
@@ -333,7 +313,8 @@ def main():
     #                                                           help="Which mask whould you apply on the VP, if you don't want any mask wright nothing")
     args = parser.parse_args()
     global DATA_DIR, MODELS_DIR, METRIC_LABEL_DIR, METRIC_SOURCE_DIR, MASK_DIR
-    with open("path.json") as f :
+    json_path = Path("/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/path.json")
+    with open(json_path) as f :
         cfg = json.load(f)[args.env][args.data]
     DATA_DIR = cfg["data_dir"]
     if args.data == "VP_single_activity":
