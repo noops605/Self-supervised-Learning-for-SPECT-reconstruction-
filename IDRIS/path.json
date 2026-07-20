@@ -238,6 +238,21 @@
                               "value_dir": "/lustre/fsn1/projects/rech/hbu/upf11fz/VP_single_activity/val.h5",
                               "models_dir": "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
                               "output_main" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main"
+    },
+     "multinoise" : {"train" : {"1" : "/lustre/fsn1/projects/rech/hbu/upf11fz/multinoise/train/1.h5",
+                                "3" : "/lustre/fsn1/projects/rech/hbu/upf11fz/multinoise/train/3.h5",
+                                "6" : "/lustre/fsn1/projects/rech/hbu/upf11fz/multinoise/train/6.h5",
+                                "10": "/lustre/fsn1/projects/rech/hbu/upf11fz/multinoise/train/10.h5",
+                                "20": "/lustre/fsn1/projects/rech/hbu/upf11fz/multinoise/train/20.h5"
+    },
+                    "test" :  {"1" : "/lustre/fsn1/projects/rech/hbu/upf11fz/multinoise/test/1.h5",
+                                "3" : "/lustre/fsn1/projects/rech/hbu/upf11fz/multinoise/test/3.h5",
+                                "6" : "/lustre/fsn1/projects/rech/hbu/upf11fz/multinoise/test/6.h5",
+                                "10": "/lustre/fsn1/projects/rech/hbu/upf11fz/multinoise/test/10.h5",
+                                "20": "/lustre/fsn1/projects/rech/hbu/upf11fz/multinoise/test/20.h5"
+    },
+                    "models_dir": "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main",
+                    "output_main" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main"
     }
 },
   "state_dict" : { "Runet_Runet_MSE_60" : "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main/Runet_Runet_MSE_60_5_VP_sg.pth"
