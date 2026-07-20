@@ -288,7 +288,7 @@ class Reconstruction():
                         i += 1
                         recon = self.recon_img(test_proj[i], test_system_matrix[i])
                         out = name + patient + ".nii.gz"
-                        save_image(Path("apply_img/direct_recon")/out, recon.squeeze(0).squeeze(0))
+                        save_image(Path("/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/apply_img/direct_recon")/out, recon.squeeze(0).squeeze(0))
 
 
 def main():
