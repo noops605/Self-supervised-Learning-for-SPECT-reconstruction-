@@ -307,7 +307,7 @@ def main():
     train_parser.add_argument("--env", type=str, choices=["local","jz"], default="local", required=True, help="What environment whould you like to train on ? -'local' or 'jz'")
     train_parser.add_argument("--data", type=str, choices = ["IEC_EXP", "VP_0", "VP_1", "VP_2", "VP_3", "VP_single_activity", "multinoise"], required=True, help= "On which Patient whould you like to train on ?")
     train_parser.add_argument("--load_weights", type=str, default=None, help="Path to the weights to load for the model before training, if you don't want to load any weight write nothing")
-    train_parser.add_argument("--gain", type=str, choices=["1", "3", "6", "10", "20"], default="1", required=True, help="On what Poisson gain you want your net to reconstruct; between 1, 3, 6, 10 and 20")
+    train_parser.add_argument("--gain", type=str, choices=["1", "3", "6", "10", "20"], default="1", required=False, help="On what Poisson gain you want your net to reconstruct; between 1, 3, 6, 10 and 20")
     #train_parser.add_argument("--mask", type=str, choices= [None, "mask_colon", "mask_duodenum", "mask_gallbladder", "mask_kidney_left",
     #                                                       "mask_kidney_right", "mask_lession_0", "mask_lession_1", "mask_lession_2", 
     #                                                      "mask_lession_3", "mask_lession_4", "mask_lession_5", "mask_lession_6" ,
