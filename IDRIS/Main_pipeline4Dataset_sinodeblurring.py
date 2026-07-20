@@ -28,6 +28,7 @@ from IDRIS.NET import ResNet, ResNet_133
 from IDRIS.NET import RUNet
 from IDRIS.sure4SPECT import SurePGLoss
 from IDRIS.SPECTphysic import SPECTphysics
+from IDRIS.identity_physics import IdentityPhysics
 
 def split_list(alist, wanted_parts=1):
     length = len(alist)
@@ -246,8 +247,7 @@ class Reconstruction():
                 for k in range(self.batch_size) :
                     loss += loss_fn(x_net=recon[k].squeeze(0),
                                     y=self.batched_proj[num_batch][k].squeeze(0),
-                                    physics = SPECTphysics(system_matrix=self.batched_system_matrix[num_batch][k],
-                                                           device= self.device),
+                                    physics = IdentityPhysics(device=self.device),
                                     model=self.recon_img)
                 loss = loss/self.batch_size
             
@@ -305,24 +305,29 @@ def main():
     train_parser.add_argument("--epochs", type = int, required = True, help = "Number of epochs")
     train_parser.add_argument("--name", type = str, required = True, help = "Output file name")
     train_parser.add_argument("--env", type=str, choices=["local","jz"], default="local", required=True, help="What environment whould you like to train on ? -'local' or 'jz'")
-    train_parser.add_argument("--data", type=str, choices = ["IEC_EXP", "VP_0", "VP_1", "VP_2", "VP_3", "VP_single_activity"], required=True, help= "On which Patient whould you like to train on ?")
+    train_parser.add_argument("--data", type=str, choices = ["IEC_EXP", "VP_0", "VP_1", "VP_2", "VP_3", "VP_single_activity", "multinoise"], required=True, help= "On which Patient whould you like to train on ?")
     train_parser.add_argument("--load_weights", type=str, default=None, help="Path to the weights to load for the model before training, if you don't want to load any weight write nothing")
+    train_parser.add_argument("--gain", type=str, choices=["1", "3", "6", "10", "20"], default="1", required=True, help="On what Poisson gain you want your net to reconstruct; between 1, 3, 6, 10 and 20")
     #train_parser.add_argument("--mask", type=str, choices= [None, "mask_colon", "mask_duodenum", "mask_gallbladder", "mask_kidney_left",
     #                                                       "mask_kidney_right", "mask_lession_0", "mask_lession_1", "mask_lession_2", 
     #                                                      "mask_lession_3", "mask_lession_4", "mask_lession_5", "mask_lession_6" ,
     #                                                           "mask_lession_7", "mask_lession_8", "mask_lession_9", "mask_liver", "mask_pancreas", 
     #                                                           "mask_small_bowel", "mask_spleen", "mask_stomach", "mask_urinary_bladder"], required=True, 
-    #                                                           help="Which mask whould you apply on the VP, if you don't want any mask wright nothing")
+    #                                                           help="Which mask whould you apply on the VP, if you don't want any mask write nothing")
     args = parser.parse_args()
-    global DATA_DIR, MODELS_DIR, METRIC_LABEL_DIR, METRIC_SOURCE_DIR, MASK_DIR
+    global DATA_DIR, MODELS_DIR, METRIC_LABEL_DIR, METRIC_SOURCE_DIR, MASK_DIR, TEST_DIR
     json_path = Path("/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/path.json")
     with open(json_path) as f :
         cfg = json.load(f)[args.env][args.data]
-    DATA_DIR = cfg["data_dir"]
+
+    if args.data == "multinoise" : 
+        DATA_DIR = cfg["train"][args.gain]
+        TEST_DIR = cfg["test"][args.gain]
+    else :
+        DATA_DIR = cfg["data_dir"]
+
     if args.data == "VP_single_activity":
-        global TEST_DIR, VAL_DIR
         TEST_DIR = cfg["test_dir"]
-        VAL_DIR = cfg["value_dir"]
     
     MODELS_DIR = cfg["models_dir"]
 
