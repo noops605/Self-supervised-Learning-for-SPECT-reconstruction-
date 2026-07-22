@@ -114,15 +114,13 @@ class Sino_Net(nn.Module):
         self.cnn = RUNet()
         self.norm = nn.InstanceNorm3d(1, affine=True)
 
-    def forward(self, sino : torch.Tensor, physics : list[SPECTphysics]) -> torch.Tensor:
+    def forward(self, sino : torch.Tensor) -> torch.Tensor:
         r"""Forward pass on the Double RUNet network. First we normalize the sinogramm with InstanceNorm3d, then apply first RUNet, 
         the output of the CNN is then back projected and put as the input of the second RUNet.
         The output of the forward pass is the normalized image outputed from the second CNN.
 
 
         :param Tensor sino: sinogramm to be reconstructed (shape (B,C,x,y,z))
-
-        :param list[SPECTphysics] physics: list of the system matrices of each of the sinogramms 
         
         :return Tensor: normalized image from the second CNN 
         
