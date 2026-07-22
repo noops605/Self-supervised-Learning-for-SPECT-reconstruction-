@@ -205,7 +205,7 @@ class Reconstruction():
         for epoch in range (epochs) : 
             
             #shuffle the data at each epoch
-            perm = torch.randperm(self.batched_proj.shape[0])
+            perm = torch.randperm(self.num_batches)
             self.batched_proj = [self.batched_proj[i] for i in perm.tolist()]
 
             for num_batch in range(self.num_batches):
