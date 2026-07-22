@@ -52,47 +52,19 @@ def init(input_path):
     frame_duration = 15.001
 
     n_iters, n_subsets = 10, 8
-
-    # Open DICOM
             
-
-    im_spacing = (0.47951998710631993, 0.47951998710631993, 0.47951998710631993)
-    im_size = (128, 128, 128)
-    proj_spacing = (0.47951998710631993, 0.47951998710631993)
-    proj_size = (128, 128)
-    n_angles = 120
-    radii = 28
     proj = []
-    system_matrix = []
-
     with h5py.File(input_path, "r") as f :
         for patient in f.keys() :
-            proj.append(torch.tensor(np.array(f[patient]['proj']), dtype = torch.float32, device= device))
+
+
+            proj_5 = torch.split(tensor = torch.tensor(np.array(f[patient]['proj']),dtype = torch.float32, device= device),
+                                split_size_or_sections = 1)            
+            for realisation in proj_5 : 
+                proj.append(realisation.squeeze(0))
+
             
-            attmap = torch.tensor(np.array(f[patient]['attmap']), dtype = torch.float32, device= device)
-
-            #Define metadata and transforms
-            object_meta = SPECTObjectMeta(dr = im_spacing, shape=im_size)
-            proj_meta = SPECTProjMeta(projection_shape= proj_size, dr= proj_spacing, angles= np.linspace(0, 360, n_angles, endpoint=False).tolist(), radii=[radii] * n_angles)
-
-            attenuation_transform = SPECTAttenuationTransform(attmap)
-            psf_meta = dicom.get_psfmeta_from_scanner_params('SY-ME', energy_keV=208, intrinsic_resolution=0.38)
-            attenuation_transform = SPECTAttenuationTransform(attmap)
-            psf_meta = dicom.get_psfmeta_from_scanner_params('SY-ME', energy_keV=208, intrinsic_resolution=0.38)
-            psf_meta.sigma_fit_params = [np.float64(0.03235363042582603), np.float64(0.11684338873367237), np.float64(0)] # This is the parameter use in generation, 
-                                                                                                                # based on experimental mesurement on the 
-                                                                                                                # spect system used for the experimental 
-                                                                                                                # IEC aquisition.
-            psf_transform = SPECTPSFTransform(psf_meta)
-
-            # System matrix
-            sys_matrix = SPECTSystemMatrix(
-                obj2obj_transforms = [attenuation_transform, psf_transform],    # Just remove transform if you doesn't want to reconstruct with att/psf modeling
-                proj2proj_transforms = [],                                      # use system_matrix.forward/system_matrix.backward to do Ax/A^Ty
-                object_meta = object_meta,
-                proj_meta = proj_meta)
-            system_matrix.append(sys_matrix)
-    return (system_matrix, (torch.stack(proj, dim=0)).unsqueeze(1).to(device)) # proj.shape = (N,1,theta,x,y)
+    return ((torch.stack(proj, dim=0)).unsqueeze(1).to(device)) # proj.shape = (N*5,1,theta,x,y)
 
 
 class Projection_CNN(torch.autograd.Function):
@@ -179,7 +151,7 @@ class Reconstruction():
         self.input_path = Path(DATA_DIR)
         self.output_path = Path(MODELS_DIR)
         self.test_path = Path(TEST_DIR)
-        self.system_matrix, self.proj = init(self.input_path)
+        self.proj = init(self.input_path)
         self.proj = self.proj.to(self.device)
         self.cnn1 = None
         self.recon_img = None
@@ -193,7 +165,6 @@ class Reconstruction():
         self.num_batches = 150
         self.batch_size = int(self.proj.shape[0]/self.num_batches)
         self.batched_proj = torch.split(self.proj, self.batch_size, dim=0)
-        self.batched_system_matrix = split_list(self.system_matrix, self.num_batches)
         self.labels = None
         self.src = None
 
@@ -236,13 +207,12 @@ class Reconstruction():
             #shuffle the data at each epoch
             perm = torch.randperm(self.proj.shape[0])
             self.batched_proj = [self.batched_proj[i] for i in perm.tolist()]
-            self.batched_system_matrix = [self.batched_system_matrix[i] for i in perm.tolist()]
 
             for num_batch in range(self.num_batches):
             
                 loss = 0 
 
-                recon = self.recon_img(self.batched_proj[num_batch], self.batched_system_matrix[num_batch])
+                recon = self.recon_img(self.batched_proj[num_batch])
 
                 for k in range(self.batch_size) :
                     loss += loss_fn(x_net=recon[k].squeeze(0),
@@ -263,14 +233,14 @@ class Reconstruction():
 
         end_time = time.perf_counter()
 
-        test_system_matrix, test_proj = init(self.test_path)
-        test_system_matrix, test_proj = split_list(test_system_matrix, len(test_system_matrix)), torch.split(test_proj, 1, dim=0)
+        test_proj = init(self.test_path)
+        test_proj = torch.split(test_proj, 1, dim=0)
 
 
-        self.apply(file_name,test_proj, test_system_matrix)
+        self.apply(file_name,test_proj)
         print(f"Total training time : {end_time - start_time:.2f} seconds")
 
-    def apply(self, name, test_proj, test_system_matrix):
+    def apply(self, name, test_proj):
             r"""Apply the trained FBP CNN network to a sinogram and save the result true image.
             
             :param name: name of the output file
@@ -286,7 +256,7 @@ class Reconstruction():
 
                     #saving the direct reconstruction into a dedicated folder
                         i += 1
-                        recon = self.recon_img(test_proj[i], test_system_matrix[i])
+                        recon = self.recon_img(test_proj[i])
                         out = name + patient + ".nii.gz"
                         save_image(Path("/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/apply_img/direct_recon")/out, recon.squeeze(0).squeeze(0))
 
