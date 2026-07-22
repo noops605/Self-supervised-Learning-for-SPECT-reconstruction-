@@ -205,7 +205,7 @@ class Reconstruction():
         for epoch in range (epochs) : 
             
             #shuffle the data at each epoch
-            perm = torch.randperm(self.proj.shape[0])
+            perm = torch.randperm(self.batched_proj.shape[0])
             self.batched_proj = [self.batched_proj[i] for i in perm.tolist()]
 
             for num_batch in range(self.num_batches):
@@ -253,12 +253,14 @@ class Reconstruction():
                 with torch.no_grad():
 
                     for patient in f.keys() :
+                        
+                        for idx in range (5) :
 
-                    #saving the direct reconstruction into a dedicated folder
-                        i += 1
-                        recon = self.recon_img(test_proj[i])
-                        out = name + patient + ".nii.gz"
-                        save_image(Path("/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/apply_img/direct_recon")/out, recon.squeeze(0).squeeze(0))
+                        #saving the direct reconstruction into a dedicated folder
+                            i += 1
+                            recon = self.recon_img(test_proj[i])
+                            out = name + patient + "(" + str(idx) + ")" + ".nii.gz"
+                            save_image(Path("/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/apply_img/direct_recon")/out, recon.squeeze(0).squeeze(0))
 
 
 def main():
