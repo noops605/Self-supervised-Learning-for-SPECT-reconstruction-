@@ -176,10 +176,6 @@ class Reconstruction():
         self.directory = directory
         cnn_file = name + ".pth"
         loss_file = "loss_" + cnn_file
-        nrmse_file = "nrmse_" + cnn_file
-        cnr_file = "cnr_" + cnn_file
-        rc_file = "rc_" + cnn_file
-        crc_file = "crc_" + cnn_file
 
         self.LOSS[name] = []
         self.NRMSE[name] = []
@@ -239,9 +235,12 @@ class Reconstruction():
         print(f"Total training time : {end_time - start_time:.2f} seconds")
 
     def apply(self, name, test_proj):
-            r"""Apply the trained FBP CNN network to a sinogram and save the result true image.
+            r"""Apply the trained FBP CNN network to a test set of sinograms and save the result true image.
             
             :param name: name of the output file
+
+            :param Tensor or tuple(Tensor) test_proj: set of test sinograms to be reconstructed or deblurred 
+
             """
             self.recon_img.eval()
             i = -1
@@ -258,7 +257,7 @@ class Reconstruction():
                             i += 1
                             recon = self.recon_img(test_proj[i])
                             out = name + patient + "(" + str(idx) + ")" + ".nii.gz"
-                            save_image(Path("/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/apply_img/direct_recon")/out, recon.squeeze(0).squeeze(0))
+                            save_image(Path("/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/apply_img/direct_recon")/out, recon.squeeze(0).squeeze(0))
 
 
 def main():
