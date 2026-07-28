@@ -10,7 +10,7 @@ from pytomography.likelihoods import PoissonLogLikelihood
 from pytomography.algorithms.preconditioned_gradient_ascent import OSEM
 
 from utils.data_utils import open_image, save_image
-noise = 3
+noise = 6
 data_name = "/lustre/fsn1/projects/rech/hbu/upf11fz/multinoise/test/" + str(noise) + ".h5"
 path = Path(data_name)
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
