@@ -60,7 +60,7 @@ with h5py.File(path, "r") as f :
         for idx in range (5) : 
             name = "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/apply_img/direct_recon/RuNet_UNPURE_multinoise_g" + str(noise) + "_60" + patient + "(" + str(idx) + ").nii.gz"
             path_idx = Path(name)
-            proj = open_image(path=path_idx)
+            proj = open_image(path=path_idx).to(device)
             likelihood = PoissonLogLikelihood(sys_matrix, projections=proj)
             reconstruction_algorithm = OSEM(likelihood)                                                 # You can replace this par any pytomography or homemade algorithm 
             reconstructed_object = reconstruction_algorithm(n_iters= n_iters, n_subsets=n_subsets)      # using system_matrix.forward/system_matrix.backward    
