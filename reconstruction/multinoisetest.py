@@ -10,7 +10,7 @@ from pytomography.likelihoods import PoissonLogLikelihood
 from pytomography.algorithms.preconditioned_gradient_ascent import OSEM
 
 from utils.data_utils import open_image, save_image
-noise = 10
+noise = 1
 data_name = "/lustre/fsn1/projects/rech/hbu/upf11fz/multinoise/test/" + str(noise) + ".h5"
 path = Path(data_name)
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -58,7 +58,7 @@ with h5py.File(path, "r") as f :
             proj_meta = proj_meta)
 
         for idx in range (5) : 
-            name = "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/apply_img/direct_recon/RuNet_UNPURE_multinoise_g" + str(noise) + "_60" + patient + "(" + str(idx) + ").nii.gz"
+            name = "/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/apply_img/direct_recon/RuNet_UNPURE_multinoise_g" + str(noise) + "_60" + patient + "(" + str(idx) + ").nii.gz"
             path_idx = Path(name)
             proj = open_image(path=path_idx).to(device)
             likelihood = PoissonLogLikelihood(sys_matrix, projections=proj)
