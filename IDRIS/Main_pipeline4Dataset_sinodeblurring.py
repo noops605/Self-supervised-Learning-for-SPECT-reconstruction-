@@ -263,7 +263,7 @@ class Reconstruction():
 
                         #saving the direct reconstruction into a dedicated folder
                             i += 1
-                            recon = self.recon_img(test_proj[i])
+                            recon = self.recon_img(test_proj[i])[0]
                             out = name + patient + "(" + str(idx) + ")" + ".nii.gz"
                             save_image(Path("/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/apply_img/direct_recon")/out, recon.squeeze(0).squeeze(0))
 
