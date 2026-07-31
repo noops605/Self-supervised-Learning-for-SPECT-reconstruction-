@@ -378,8 +378,6 @@ class SurePGLoss(Loss):
         self,
         sigma: float,
         gain: float,
-        tau1: float = 1e-3,
-        tau2: float = 1e-2,
         second_derivative: bool = False,
         unsure: bool = False,
         step_size: tuple[float, float] = (1e-4, 1e-4),
@@ -390,8 +388,6 @@ class SurePGLoss(Loss):
         self.name = "SurePG"
         self.sigma2 = sigma**2
         self.gain = gain
-        self.tau1 = tau1
-        self.tau2 = tau2
         self.second_derivative = second_derivative
         self.step_size = step_size
         self.grad_sigma = 0.0
@@ -411,6 +407,7 @@ class SurePGLoss(Loss):
         x_net: torch.Tensor,
         physics: Physics,
         model: torch.nn.Module,
+        Max : float,
         **kwargs,
     ) -> torch.Tensor:
         r"""
@@ -422,6 +419,12 @@ class SurePGLoss(Loss):
         :param torch.nn.Module f: Reconstruction network
         :return: torch.Tensor loss of size (batch_size,)
         """
+        eps1 = 1e-3
+        eps2 = 1e-2
+
+        y = y * Max
+        self.tau1 = eps1 * torch.max(torch.abs(y)) #this allows to have \tau proportionnal to the values of \y
+        self.tau2 = eps2 * torch.max(torch.abs(y))
 
         b1 = torch.empty_like(y).uniform_(generator=self.rng)
         b1 = b1 > 0.5
@@ -432,19 +435,28 @@ class SurePGLoss(Loss):
         b2 = torch.ones_like(b1) * np.sqrt(p / (1 - p))
         b2[torch.empty_like(y).uniform_(generator=self.rng) < p] = -np.sqrt((1 - p) / p)
 
-        meas1 = physics.forward(x_net)
-        meas2 = physics.forward(model(y.unsqueeze(0).unsqueeze(0) + self.tau1 * b1).squeeze(0).squeeze(0))
+        meas1 = physics.forward(x_net) * Max
+        meas2 = physics.forward(model(y.unsqueeze(0).unsqueeze(0) + self.tau1 * b1).squeeze(0).squeeze(0)[0]) * Max
 
         loss_mc = (meas1 - y).pow(2).mean()
+        if not self.unsure : 
+            loss_div1 = (
+                2
+                / self.tau1
+                * ((b1 * ((self.gain * Max) * y + self.sigma2*(Max ** 2))) * (meas2 - meas1))
+                .mean()
+            )
 
-        loss_div1 = (
-            2
-            / self.tau1
-            * ((b1 * (self.gain * y + self.sigma2)) * (meas2 - meas1))
-            .mean()
-        )
+            offset = -self.gain * Max * y.mean() - self.sigma2*(Max ** 2)
+        else : 
+            loss_div1 = (
+                            2
+                            / self.tau1
+                            * ((b1 * ((self.gain) * y + self.sigma2)) * (meas2 - meas1))
+                            .mean()
+                        )
 
-        offset = -self.gain * y.mean() - self.sigma2
+            offset = -self.gain * y.mean() - self.sigma2
 
         if self.unsure:  # update the estimate of the noise levels
             div = loss_div1.mean()
@@ -466,8 +478,8 @@ class SurePGLoss(Loss):
             )
 
         if self.second_derivative:
-            meas2p = physics.forward(model(y.unsqueeze(0).unsqueeze(0) + self.tau2 * b2).squeeze(0).squeeze(0))
-            meas2n = physics.forward(model(y.unsqueeze(0).unsqueeze(0) - self.tau2 * b2).squeeze(0).squeeze(0))
+            meas2p = physics.forward(model(y.unsqueeze(0).unsqueeze(0) + self.tau2 * b2)[0].squeeze(0).squeeze(0))
+            meas2n = physics.forward(model(y.unsqueeze(0).unsqueeze(0) - self.tau2 * b2)[0].squeeze(0).squeeze(0))
             loss_div2 = (
                 -2
                 * self.sigma2

@@ -112,7 +112,6 @@ class Sino_Net(nn.Module):
         super(Sino_Net, self).__init__()
 
         self.cnn = RUNet()
-        self.norm = nn.InstanceNorm3d(1, affine=True)
 
     def forward(self, sino : torch.Tensor) -> torch.Tensor:
         r"""Forward pass on the Double RUNet network. First we normalize the sinogramm with InstanceNorm3d, then apply first RUNet, 
@@ -131,12 +130,13 @@ class Sino_Net(nn.Module):
  
         batch_size = sino.shape[0]
 
+        M = torch.max(torch.abs(sino))
 
-        cnn_input = self.norm(sino)
+        cnn_input = sino/M
 
         cnn_sino = self.cnn(cnn_input) 
 
-        return cnn_sino
+        return (cnn_sino,M)
 
 
 class Reconstruction():
@@ -190,13 +190,20 @@ class Reconstruction():
             self.recon_img = Sino_Net().to(self.device)
 
         optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
-        loss_fn = SurePGLoss(sigma = 1e-1, gain = 40.0, second_derivative=True, unsure=True)
         self.recon_img.train()
 
         start_time = time.perf_counter()
 
 
         for epoch in range (epochs) : 
+
+            if epoch > epochs//10 :
+
+                unsure = True
+            else : 
+                unsure = False
+
+            loss_fn = SurePGLoss(sigma = 1e-1, gain = GAIN, second_derivative=True, unsure=False) 
             
             #shuffle the data at each epoch
             perm = torch.randperm(self.num_batches)
@@ -206,13 +213,14 @@ class Reconstruction():
             
                 loss = 0 
 
-                recon = self.recon_img(self.batched_proj[num_batch])
+                recon = self.recon_img(self.batched_proj[num_batch])[0]
+                M = self.recon_img(self.batched_proj[num_batch])[1]
 
                 for k in range(self.batch_size) :
                     loss += loss_fn(x_net=recon[k].squeeze(0),
                                     y=self.batched_proj[num_batch][k].squeeze(0),
                                     physics = IdentityPhysics(device=self.device),
-                                    model=self.recon_img)
+                                    model=self.recon_img, Max = M)
                 loss = loss/self.batch_size
             
                 self.LOSS[name].append(loss.item())
@@ -284,7 +292,7 @@ def main():
     #                                                           "mask_small_bowel", "mask_spleen", "mask_stomach", "mask_urinary_bladder"], required=True, 
     #                                                           help="Which mask whould you apply on the VP, if you don't want any mask write nothing")
     args = parser.parse_args()
-    global DATA_DIR, MODELS_DIR, METRIC_LABEL_DIR, METRIC_SOURCE_DIR, MASK_DIR, TEST_DIR
+    global DATA_DIR, MODELS_DIR, METRIC_LABEL_DIR, METRIC_SOURCE_DIR, MASK_DIR, TEST_DIR, GAIN
     json_path = Path("/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/path.json")
     with open(json_path) as f :
         cfg = json.load(f)[args.env][args.data]
@@ -292,6 +300,7 @@ def main():
     if args.data == "multinoise" : 
         DATA_DIR = cfg["train"][args.gain]
         TEST_DIR = cfg["test"][args.gain]
+        GAIN = float(args.gain)
     else :
         DATA_DIR = cfg["data_dir"]
 
