@@ -443,7 +443,7 @@ class SurePGLoss(Loss):
             loss_div1 = (
                 2
                 / self.tau1
-                * ((b1 * ((self.gain * Max) * y + self.sigma2*(Max ** 2))) * (meas2 - meas1))
+                * ((b1 * (self.gain * y + self.sigma2)) * (meas2 - meas1))
                 .mean()
             )
 
@@ -478,8 +478,8 @@ class SurePGLoss(Loss):
             )
 
         if self.second_derivative:
-            meas2p = physics.forward(model(y.unsqueeze(0).unsqueeze(0) + self.tau2 * b2)[0].squeeze(0).squeeze(0))
-            meas2n = physics.forward(model(y.unsqueeze(0).unsqueeze(0) - self.tau2 * b2)[0].squeeze(0).squeeze(0))
+            meas2p = physics.forward(model(y.unsqueeze(0).unsqueeze(0) + self.tau2 * b2)[0].squeeze(0).squeeze(0)) * Max
+            meas2n = physics.forward(model(y.unsqueeze(0).unsqueeze(0) - self.tau2 * b2)[0].squeeze(0).squeeze(0)) * Max 
             loss_div2 = (
                 -2
                 * self.sigma2
