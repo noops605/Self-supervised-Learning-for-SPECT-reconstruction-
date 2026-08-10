@@ -131,6 +131,7 @@ class Sino_Net(nn.Module):
         batch_size = sino.shape[0]
 
         M = torch.max(torch.abs(sino))
+        m = torch.min(torch.abs(sino))
 
         cnn_input = sino/M
 
@@ -214,13 +215,12 @@ class Reconstruction():
                 loss = 0 
 
                 recon = self.recon_img(self.batched_proj[num_batch])[0]
-                M = self.recon_img(self.batched_proj[num_batch])[1]
 
                 for k in range(self.batch_size) :
                     loss += loss_fn(x_net=recon[k].squeeze(0),
                                     y=self.batched_proj[num_batch][k].squeeze(0),
                                     physics = IdentityPhysics(device=self.device),
-                                    model=self.recon_img, Max = M)
+                                    model=self.recon_img)
                 loss = loss/self.batch_size
             
                 self.LOSS[name].append(loss.item())

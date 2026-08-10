@@ -407,7 +407,6 @@ class SurePGLoss(Loss):
         x_net: torch.Tensor,
         physics: Physics,
         model: torch.nn.Module,
-        Max : float,
         **kwargs,
     ) -> torch.Tensor:
         r"""
@@ -422,10 +421,6 @@ class SurePGLoss(Loss):
         eps1 = 1e-3
         eps2 = 1e-2
 
-        y = y * Max
-        self.tau1 = eps1 * torch.max(torch.abs(y)) #this allows to have \tau proportionnal to the values of \y
-        self.tau2 = eps2 * torch.max(torch.abs(y))
-
         b1 = torch.empty_like(y).uniform_(generator=self.rng)
         b1 = b1 > 0.5
         b1 = (2 * b1 - 1) * 1.0  # binary [-1, 1]
@@ -435,8 +430,8 @@ class SurePGLoss(Loss):
         b2 = torch.ones_like(b1) * np.sqrt(p / (1 - p))
         b2[torch.empty_like(y).uniform_(generator=self.rng) < p] = -np.sqrt((1 - p) / p)
 
-        meas1 = physics.forward(x_net) * Max
-        meas2 = physics.forward(model(y.unsqueeze(0).unsqueeze(0) + self.tau1 * b1)[0].squeeze(0).squeeze(0)) * Max
+        meas1 = physics.forward(x_net)
+        meas2 = physics.forward(model(y.unsqueeze(0).unsqueeze(0) + self.tau1 * b1)[0].squeeze(0).squeeze(0))
 
         loss_mc = (meas1 - y).pow(2).mean()
         if not self.unsure : 
@@ -447,7 +442,7 @@ class SurePGLoss(Loss):
                 .mean()
             )
 
-            offset = -self.gain * Max * y.mean() - self.sigma2*(Max ** 2)
+            offset = -self.gain * y.mean() - self.sigma2
         else : 
             loss_div1 = (
                             2
@@ -478,8 +473,8 @@ class SurePGLoss(Loss):
             )
 
         if self.second_derivative:
-            meas2p = physics.forward(model(y.unsqueeze(0).unsqueeze(0) + self.tau2 * b2)[0].squeeze(0).squeeze(0)) * Max
-            meas2n = physics.forward(model(y.unsqueeze(0).unsqueeze(0) - self.tau2 * b2)[0].squeeze(0).squeeze(0)) * Max 
+            meas2p = physics.forward(model(y.unsqueeze(0).unsqueeze(0) + self.tau2 * b2)[0].squeeze(0).squeeze(0))
+            meas2n = physics.forward(model(y.unsqueeze(0).unsqueeze(0) - self.tau2 * b2)[0].squeeze(0).squeeze(0))
             loss_div2 = (
                 -2
                 * self.sigma2
