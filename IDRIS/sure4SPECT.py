@@ -420,6 +420,8 @@ class SurePGLoss(Loss):
         """
         eps1 = 1e-3
         eps2 = 1e-2
+        self.tau1 = eps1
+        self.tau2 = eps2
 
         b1 = torch.empty_like(y).uniform_(generator=self.rng)
         b1 = b1 > 0.5
