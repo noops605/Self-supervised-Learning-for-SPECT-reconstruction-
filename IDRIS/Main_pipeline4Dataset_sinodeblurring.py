@@ -195,8 +195,7 @@ class Reconstruction():
 
         start_time = time.perf_counter()
 
-        loss = 0 
-        
+
         for epoch in range (epochs) : 
 
             if epoch > epochs//10 :
@@ -205,7 +204,7 @@ class Reconstruction():
             else : 
                 unsure = False
 
-            loss_fn = SurePGLoss(sigma = 1e-1, gain = GAIN, second_derivative=True, unsure=False) 
+            loss_fn = SurePGLoss(sigma = 1e-1, gain = GAIN, second_derivative=True, unsure=True) 
             
             #shuffle the data at each epoch
             perm = torch.randperm(self.num_batches)
@@ -213,6 +212,7 @@ class Reconstruction():
 
             for num_batch in range(self.num_batches):
             
+                loss = 0 
 
                 recon = self.recon_img(self.batched_proj[num_batch])[0]
 
@@ -223,10 +223,9 @@ class Reconstruction():
                                     model=self.recon_img)
                 loss = loss/self.batch_size
 
-                 
+                optimizer.zero_grad()
                 loss.backward()
                 optimizer.step()
-                optimizer.zero_grad()
 
                 self.LOSS[name].append(loss.item())
 
