@@ -195,7 +195,8 @@ class Reconstruction():
 
         start_time = time.perf_counter()
 
-
+        loss = 0 
+        
         for epoch in range (epochs) : 
 
             if epoch > epochs//10 :
@@ -212,7 +213,6 @@ class Reconstruction():
 
             for num_batch in range(self.num_batches):
             
-                loss = 0 
 
                 recon = self.recon_img(self.batched_proj[num_batch])[0]
 
@@ -222,13 +222,13 @@ class Reconstruction():
                                     physics = IdentityPhysics(device=self.device),
                                     model=self.recon_img)
                 loss = loss/self.batch_size
-            
-                self.LOSS[name].append(loss.item())
 
                  
                 loss.backward()
                 optimizer.step()
                 optimizer.zero_grad()
+
+                self.LOSS[name].append(loss.item())
 
         torch.save(self.recon_img.state_dict(), directory / cnn_file)
         torch.save(self.LOSS[name], directory / loss_file)

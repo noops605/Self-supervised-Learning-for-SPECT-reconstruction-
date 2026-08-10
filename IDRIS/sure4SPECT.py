@@ -436,24 +436,17 @@ class SurePGLoss(Loss):
         meas2 = physics.forward(model(y.unsqueeze(0).unsqueeze(0) + self.tau1 * b1)[0].squeeze(0).squeeze(0))
 
         loss_mc = (meas1 - y).pow(2).mean()
-        if not self.unsure : 
-            loss_div1 = (
-                2
-                / self.tau1
-                * ((b1 * (self.gain * y + self.sigma2)) * (meas2 - meas1))
-                .mean()
-            )
+        
+        loss_div1 = (
+            2
+            / self.tau1
+            * ((b1 * (self.gain * y + self.sigma2)) * (meas2 - meas1))
+            .mean()
+        )
 
-            offset = -self.gain * y.mean() - self.sigma2
-        else : 
-            loss_div1 = (
-                            2
-                            / self.tau1
-                            * ((b1 * ((self.gain) * y + self.sigma2)) * (meas2 - meas1))
-                            .mean()
-                        )
+        offset = -self.gain * y.mean() - self.sigma2
 
-            offset = -self.gain * y.mean() - self.sigma2
+        offset = -self.gain * y.mean() - self.sigma2
 
         if self.unsure:  # update the estimate of the noise levels
             div = loss_div1.mean()
