@@ -436,7 +436,7 @@ class SurePGLoss(Loss):
         b2[torch.empty_like(y).uniform_(generator=self.rng) < p] = -np.sqrt((1 - p) / p)
 
         meas1 = physics.forward(x_net) * Max
-        meas2 = physics.forward(model(y.unsqueeze(0).unsqueeze(0) + self.tau1 * b1).squeeze(0).squeeze(0)[0]) * Max
+        meas2 = physics.forward(model(y.unsqueeze(0).unsqueeze(0) + self.tau1 * b1)[0].squeeze(0).squeeze(0)) * Max
 
         loss_mc = (meas1 - y).pow(2).mean()
         if not self.unsure : 
