@@ -481,6 +481,9 @@ class SurePGLoss(Loss):
             loss_div2 = torch.zeros_like(loss_div1)
 
         loss_sure = loss_mc + loss_div1 + loss_div2 + offset
+
+        print(f"x_net : {x_net.requires_grad}")
+        print(f"meas1, meas2 : {(meas1.requires_grad, meas2.requires_grad)}")
         return loss_sure
 
 

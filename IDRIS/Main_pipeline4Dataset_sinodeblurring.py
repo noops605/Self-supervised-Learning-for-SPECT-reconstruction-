@@ -191,9 +191,12 @@ class Reconstruction():
             self.recon_img = Sino_Net().to(self.device)
 
         optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
+        loss_fn = SurePGLoss(sigma = 1e-1, gain = GAIN, second_derivative=True, unsure=False) 
+        
         self.recon_img.train()
 
         start_time = time.perf_counter()
+
 
 
         for epoch in range (epochs) : 
@@ -204,7 +207,6 @@ class Reconstruction():
             else : 
                 unsure = False
 
-            loss_fn = SurePGLoss(sigma = 1e-1, gain = GAIN, second_derivative=True, unsure=True) 
             
             #shuffle the data at each epoch
             perm = torch.randperm(self.num_batches)
@@ -221,6 +223,7 @@ class Reconstruction():
                                     y=self.batched_proj[num_batch][k].squeeze(0),
                                     physics = IdentityPhysics(device=self.device),
                                     model=self.recon_img)
+                    print(f"loss : {loss.requires_grad}")
                 loss = loss/self.batch_size
 
                 optimizer.zero_grad()
