@@ -191,7 +191,8 @@ class Reconstruction():
             self.recon_img = Sino_Net().to(self.device)
 
         optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-04)
-        loss_fn = SurePGLoss(sigma = 1e-1, gain = GAIN, second_derivative=True, unsure=False) 
+        gain = 1.2 * GAIN 
+        loss_fn = SurePGLoss(sigma = 1e-1, gain = gain, second_derivative=True, unsure=True) 
         
         self.recon_img.train()
 
