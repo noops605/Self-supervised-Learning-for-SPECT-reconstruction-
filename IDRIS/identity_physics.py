@@ -11,6 +11,6 @@ class IdentityPhysics(deepinv.physics.Physics):
         super().__init__()
         self.device = device
     def forward(self, x):
-        return torch.tensor(x, device = self.device, dtype = x.dtype)
+        return x
     def backward(self, y):
-        return torch.tensor(y, device = self.device, dtype = y.dtype)
+        return y
