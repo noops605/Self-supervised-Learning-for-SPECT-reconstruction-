@@ -207,7 +207,7 @@ class Reconstruction():
 
 
 
-            recon = self.recon_img(self.proj)
+            recon = self.recon_img(self.proj)[0]
 
             loss = loss_fn(x_net=recon.squeeze(0).squeeze(0),
                             y=self.proj,
@@ -249,7 +249,7 @@ class Reconstruction():
 
 
                     #saving the direct reconstruction into a dedicated folder
-                        recon = self.recon_img(test_proj)
+                        recon = self.recon_img(test_proj)[0]
                         out = name + "0(" + str(0) + ")" + ".nii.gz"
                         save_image(Path("/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/apply_img/direct_recon")/out, recon.squeeze(0).squeeze(0))
 
