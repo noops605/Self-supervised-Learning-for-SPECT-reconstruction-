@@ -210,7 +210,7 @@ class Reconstruction():
             recon = self.recon_img(self.proj)[0]
 
             loss = loss_fn(x_net=recon.squeeze(0).squeeze(0),
-                            y=self.proj,
+                            y=self.proj.squeeze(0).squeeze(0),
                             physics = IdentityPhysics(device=self.device),
                             model=self.recon_img)
 
