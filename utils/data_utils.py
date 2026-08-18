@@ -58,6 +58,8 @@ class HDF5Dataset(Dataset):
 
             source = torch.tensor(patient_group["source"][:], dtype=torch.float32)
             attmap = torch.tensor(patient_group["attmap"][:], dtype=torch.float32)
+            if "proj_no_noise" in patient_group : 
+                proj_no_noise = torch.tensor(patient_group["proj_no_noise"][:], dtype=torch.float32)
             proj = torch.tensor(patient_group["proj"][:], dtype=torch.float32)
             Rm = torch.tensor(patient_group["RM"][:], dtype=torch.float32)
 
@@ -69,5 +71,8 @@ class HDF5Dataset(Dataset):
                 for mask_name in name_liste:
                     mask = torch.tensor(patient_group["segmentation"][mask_name][:], dtype=torch.float32)
                     masks_list.append(mask)
-
+        if "proj_no_noise" in patient_group: 
+            
+            return {"source": source, "attmap": attmap, "proj": proj, "proj_no_noise": proj_no_noise, "id": patient_id, "RM": Rm, "masks_name":name_liste, "masks": masks_list}
+        
         return {"source": source, "attmap": attmap, "proj": proj, "id": patient_id, "RM": Rm, "masks_name":name_liste, "masks": masks_list}

@@ -1,62 +1,27 @@
-#!/usr/bin/env python3
+from importlib.metadata import requires
 
-import pickle
+from numpy import require, save
 import torch
-import numpy as np
 import SimpleITK as sitk
 from pathlib import Path
-import sys
+from IDRIS.Main_pipeline4Dataset_sinodeblurring import Sino_Net
+from utils.data_utils import save_image, open_image, HDF5Dataset
+
+with torch.no_grad() : 
+
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    recon_img = Sino_Net().to(device)
+    model_path = "/home/rmilhoud/SPECT_self_sup_denoising-main/multinoise/models/RuNet_UNPURE_multinoise_g10_50.pth"
+    state = torch.load(model_path, map_location = device)
+    recon_img.load_state_dict(state)
 
 
-def extract_array(obj):
-    """Trouve un array dans un dict ou retourne None."""
-    if isinstance(obj, torch.Tensor):
-        return obj.detach().cpu().numpy()
-    if isinstance(obj, np.ndarray):
-        return obj
-
-    if isinstance(obj, dict):
-        # on cherche le premier array/tensor dans le dict
-        for k, v in obj.items():
-            arr = extract_array(v)
-            if arr is not None:
-                print(f"➡ Extraction depuis la clé : {k}")
-                return arr
-
-    return None
-
-
-def pkl_to_nii(pkl_path):
-
-    pkl_path = Path(pkl_path)
-
-    with open(pkl_path, "rb") as f:
-        data = pickle.load(f)
-
-    # Extraction automatique d’un tableau
-    arr = extract_array(data)
-
-    if arr is None:
-        raise TypeError("Impossible de trouver un tensor/array dans le .pkl")
-
-    # Nettoyage
-    arr = np.squeeze(arr).astype(np.float32)
-
-    # Conversion
-    img = sitk.GetImageFromArray(arr)
-
-    # Chemin de sortie
-    out_path = pkl_path.with_suffix(".nii.gz")
-
-    sitk.WriteImage(img, str(out_path))
-
-    print(f"✔ Fichier converti : {out_path}")
-
-
-if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print("Usage : python pkl_to_nii.py chemin/vers/fichier.pkl")
-        sys.exit(1)
-
-    pkl_to_nii(sys.argv[1])
+    sino_path = "/home/rmilhoud/SPECT_self_sup_denoising-main/multinoise/test/10.h5"
+    dataset = HDF5Dataset(h5_path = sino_path)
+    dict = dataset.__getitem__(idx = 0)
+    sino = dict["proj"][0].unsqueeze(0).unsqueeze(0)
+    sino_deblur = recon_img(sino)[0].squeeze(0).squeeze(0)
+    print(sino_deblur.shape)
+    save_path = Path("/home/rmilhoud/SPECT_self_sup_denoising-main/multinoise/sino_visu/RuNet_UNPURE_multinoise_g10_50sample_patient0(0).nii.gz")
+    save_image(path = save_path, image_torch = sino.squeeze(0).squeeze(0))
 
