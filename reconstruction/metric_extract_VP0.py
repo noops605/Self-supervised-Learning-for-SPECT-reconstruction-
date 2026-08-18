@@ -196,7 +196,7 @@ print(dataframe_to_latex(table, caption="RC values for different reconstructions
 
 
 data = torch.load(
-    "/home/rmilhoud/SPECT_self_sup_denoising-main/VP_single_activity/Metrics/loss_Runet_FBP_Runet_60_VP_sg.pth",
+    "/home/rmilhoud/SPECT_self_sup_denoising-main/multinoise/Loss/loss_RuNet_PURE_multinoise_g10_50.pth",
     map_location='cpu'
 )
 print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~Loss Value~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")

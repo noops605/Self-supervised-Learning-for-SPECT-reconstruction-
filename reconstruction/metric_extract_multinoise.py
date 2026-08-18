@@ -21,6 +21,7 @@ def global_metrics( DATA_PATH , IMG_PATH, NET_NAME  , RM = False ) :
     
     Returns : 
     dict : a dictionnary of list of metric results for each patient (metric : list(patient))"""
+
     if RM : 
         RM_NRMSE = []
         RM_NMAE = []
@@ -39,6 +40,7 @@ def global_metrics( DATA_PATH , IMG_PATH, NET_NAME  , RM = False ) :
         items = dataset.__getitem__(idx = int(idx) )
 
         source = items["source"]
+
         if RM : 
             RM_items = items["RM"]
 
@@ -48,11 +50,7 @@ def global_metrics( DATA_PATH , IMG_PATH, NET_NAME  , RM = False ) :
 
             RM_PSNR.append(PSNR(RM_items, source))
 
-            RM_NRMSE = torch.stack(RM_NRMSE, dim = 0)
-            RM_NMAE = torch.stack(RM_NMAE, dim = 0)
-            RM_PSNR = torch.stack(RM_PSNR, dim = 0)
 
-            return ({'RM_NRMSE' : RM_NRMSE, 'RM_NMAE' : RM_NMAE, 'RM_PSNR' : RM_PSNR})
 
         else : 
 
@@ -90,4 +88,13 @@ def global_metrics( DATA_PATH , IMG_PATH, NET_NAME  , RM = False ) :
             DATA_NMAE.append((DATA_NMAE_real_mean,DATA_NMAE_real_var))
             DATA_PSNR.append((DATA_PSNR_real_mean,DATA_PSNR_real_var))
 
-    return ({ NET_NAME + '_NRMSE' : DATA_NRMSE, NET_NAME + '_NMAE' : DATA_NMAE, NET_NAME + '_PSNR' : DATA_PSNR})
+    if RM : 
+        RM_NRMSE = torch.stack(RM_NRMSE, dim = 0)
+        RM_NMAE = torch.stack(RM_NMAE, dim = 0)
+        RM_PSNR = torch.stack(RM_PSNR, dim = 0)
+
+        return ({'RM_NRMSE' : RM_NRMSE, 'RM_NMAE' : RM_NMAE, 'RM_PSNR' : RM_PSNR})
+    
+    else :
+
+        return ({ NET_NAME + '_NRMSE' : DATA_NRMSE, NET_NAME + '_NMAE' : DATA_NMAE, NET_NAME + '_PSNR' : DATA_PSNR})

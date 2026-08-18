@@ -184,7 +184,7 @@ class Reconstruction():
         if load_weights != None : 
 
             self.recon_img = Sino_Net().to(self.device)
-            load_weights_path = "output_main/" + load_weights
+            load_weights_path = "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main/" + load_weights
             state = torch.load(str(load_weights_path), map_location=self.device)
             self.recon_img.load_state_dict(state)
         else : 
