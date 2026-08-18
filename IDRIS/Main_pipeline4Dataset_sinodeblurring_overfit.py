@@ -225,7 +225,7 @@ class Reconstruction():
 
         end_time = time.perf_counter()
 
-        test_proj = init(self.test_path)[0].squeeze(0)
+        test_proj = init(self.test_path)[0].unsqueeze(0)
 
 
         self.apply(file_name,test_proj)
