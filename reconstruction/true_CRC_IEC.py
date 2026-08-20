@@ -4,6 +4,7 @@ import SimpleITK as sitk
 from pathlib import Path
 from reconstruction.Metrics_IEC import CRC, RC
 from utils.data_utils import open_image
+
 names = ["ResNet_Runet_MSE_800_IEC_Exp", "Runet_Runet_MSE_800_IEC_Exp", "ResNet133_Runet_MSE_800_IEC_Exp"]
 
 for name in names : 
