@@ -22,7 +22,6 @@ from pytomography.metadata.SPECT import SPECTObjectMeta, SPECTProjMeta
 from pytomography.io.SPECT import dicom
 from pytomography.metadata.SPECT import spect_metadata
 from utils.data_utils import load_mha_as_torch
-from self_augmentation import Augmentation
 from matplotlib.widgets import Slider
 from NET import ResNet, ResNet_133
 from NET import RUNet

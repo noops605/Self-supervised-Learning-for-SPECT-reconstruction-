@@ -1,6 +1,5 @@
 import torch
 import torch.nn as nn
-from IDRIS.activation_fn import MetaSin
 
 
 def double_conv(input_channel, output_channel):
@@ -271,25 +270,6 @@ class Big_Residual_block_133(nn.Module):
         output = self.relu(self.block(x) + x)
         return output
     
-
-class Residual_block_133_metasin(nn.Module):
-    r"""Residual block with two 3D convolutions, kernel size 1x33, padding 0x1x1, and ReLU activation. Used for ResNet type architectures.
-
-    :param int input_channel: number of input channels.
-    """
-    def __init__(self, input_channel):
-        super(Residual_block_133_metasin, self).__init__()
-        self.block = double_conv_133(input_channel, input_channel)
-        self.metasin = MetaSin(5) 
-
-    def forward(self, x):
-        r"""Forward method for the residual block, adding the input to the output of the convolutional block and applying ReLU activation.
-        Returns the output tensor after the residual block.
-
-        :param torch.Tensor x: input tensor to be processed by the residual block.
-        """
-        output = self.metasin(self.block(x) + x)
-        return output
     
 class CNN(nn.Module):
     r"""Simple CNN architecture with 6 convolutional layers, kernel size 3, padding 1, and PReLU activation.
