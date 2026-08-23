@@ -1,0 +1,316 @@
+import torch
+import torch.nn as nn
+import argparse
+from pathlib import Path
+import SimpleITK as sitk
+import numpy as np
+import os
+import matplotlib.pyplot as plt
+import pytomography
+import deepinv
+import json
+import time
+import h5py
+
+from typing import TYPE_CHECKING, Callable
+
+if TYPE_CHECKING:
+    from deepinv.physics import Physics
+
+from pytomography.projectors.SPECT import SPECTSystemMatrix
+from pytomography.transforms.SPECT import SPECTAttenuationTransform, SPECTPSFTransform
+from pytomography.metadata.SPECT import SPECTObjectMeta, SPECTProjMeta
+from pytomography.io.SPECT import dicom
+from pytomography.metadata.SPECT import spect_metadata
+from utils.data_utils import load_mha_as_torch, open_image, save_image
+from matplotlib.widgets import Slider
+from IDRIS.NET import ResNet, ResNet_133
+from IDRIS.NET import RUNet
+from IDRIS.sure4SPECT import SurePGLoss
+from IDRIS.SPECTphysic import SPECTphysics
+from IDRIS.identity_physics import IdentityPhysics
+
+def split_list(alist, wanted_parts=1):
+    length = len(alist)
+    return [ alist[i*length // wanted_parts: (i+1)*length // wanted_parts] 
+             for i in range(wanted_parts) ]
+
+
+def init(input_path):
+    r"""Initialize the reconstruction system for the IEC patient . That includes the load
+    of the attenuation and psf, the load of the sinograms and the construction of the system matrix.
+    Returns the system matrix and the sinograms.
+    
+    :param pathlib.Path input_path: path to the input data directory.
+    """
+    # My data are in .nii (Nifty) so they have fewer metadata than .dcom (DICOM) so I can't compute the SystemMatrix then I assume that the matrix is still the same between the IEC and de virtual patients
+    index_peak = 0    
+    index_lower = 1
+    index_upper = 2
+    device = 'cuda' if torch.cuda.is_available() else 'cpu'
+    calib_factor = 0.00089
+    frame_duration = 15.001
+
+    n_iters, n_subsets = 10, 8
+            
+    proj = []
+    with h5py.File(input_path, "r") as f :
+        for patient in f.keys() :
+
+
+            proj_5 = torch.split(tensor = torch.tensor(np.array(f[patient]['proj']),dtype = torch.float32, device= device),
+                                split_size_or_sections = 1)            
+            for realisation in proj_5 : 
+                proj.append(realisation.squeeze(0))
+
+            
+    return ((torch.stack(proj, dim=0)).unsqueeze(1).to(device)) # proj.shape = (N*5,1,theta,x,y)
+
+
+class Projection_CNN(torch.autograd.Function):
+    r"""Redefine the projection operation for use in a CNN. It enables the autograd functionality for the projection operation."""
+    @staticmethod
+    def forward(ctx, matrix, sino, mode):
+        r"""Forward pass of the projection operation. Simply apply the system matrix in the specified mode.
+        
+        :param matrix: system matrix to be used for the projection operation
+        :param sino: sinogram to be projected
+        :param mode: "forward" or "backward" mode
+        """
+
+        ctx.matrix = matrix
+        ctx.mode = mode
+
+        if mode == "backward":
+            recon = matrix.backward(sino)
+        else:
+            recon = matrix.forward(sino)
+
+        return recon
+    
+    @staticmethod
+    def backward(ctx, grad_output):
+        r"""Backward pass of the projection operation. Apply the adjoint system matrix in the specified mode. 
+        Such that the grad of the forward is the backward and the grad of the backward is the forward.
+        Returns the grad of the projection operator.
+        
+        :param grad_output: gradient of the output
+        """
+
+        if ctx.mode == "backward":
+            grad_input = ctx.matrix.forward(grad_output)
+        else:
+            grad_input = ctx.matrix.backward(grad_output)
+
+        return None, grad_input, None
+    
+class Sino_Net(nn.Module):
+    r"""Define the CNN Net based on a RUNet in the Sinogramm and Image domain with a BackProjection in between"""
+    def __init__(self):
+        r"""Initialise the Double RUNet network"""
+
+        super(Sino_Net, self).__init__()
+
+        self.cnn = RUNet()
+
+    def forward(self, sino : torch.Tensor) -> torch.Tensor:
+        r"""Forward pass on the Double RUNet network. First we normalize the sinogramm with InstanceNorm3d, then apply first RUNet, 
+        the output of the CNN is then back projected and put as the input of the second RUNet.
+        The output of the forward pass is the normalized image outputed from the second CNN.
+
+
+        :param Tensor sino: sinogramm to be reconstructed (shape (B,C,x,y,z))
+        
+        :return Tensor: normalized image from the second CNN 
+        
+        :raises ValueError: if shapes do not match expected dimensions
+        
+        :note: The forward and backward projection operations must remain differentiable so that PyTorch can track their gradients, as implemented in the `Projection_CNN` class.
+        """
+ 
+        batch_size = sino.shape[0]
+
+        M = torch.max(torch.abs(sino))
+        m = torch.min(torch.abs(sino))
+
+        cnn_input = sino/M
+
+        cnn_sino = self.cnn(cnn_input) 
+
+        return (cnn_sino,M)
+
+
+class Reconstruction():
+    r"""Reconstruction class for handling the reconstruction process.
+    """
+    def __init__(self, DATA_DIR, MODELS_DIR, TEST_DIR) -> None:
+        r"""Initialize the reconstruction process. 
+        """
+        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        self.input_path = Path(DATA_DIR)
+        self.output_path = Path(MODELS_DIR)
+        self.test_path = Path(TEST_DIR)
+        self.proj = init(self.input_path)[0].unsqueeze(0)
+        self.proj = self.proj.to(self.device)
+        self.cnn1 = None
+        self.recon_img = None
+
+        self.LOSS = {}
+        self.NRMSE = {}
+        self.CNR = {}
+        self.RC = {}
+        self.CRC = {}
+
+        self.labels = None
+        self.src = None
+
+    
+    def train(self, epochs, directory, file_name, load_weights = None) : 
+
+        loss_name = 'PGUNSURE'
+        self.cnn1 = RUNet()
+
+        name = str(file_name)
+        self.directory = directory
+        cnn_file = name + ".pth"
+        loss_file = "loss_" + cnn_file
+
+        self.LOSS[name] = []
+        self.NRMSE[name] = []
+
+        if load_weights != None : 
+
+            self.recon_img = Sino_Net().to(self.device)
+            load_weights_path = "/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/output_main/" + load_weights
+            state = torch.load(str(load_weights_path), map_location=self.device)
+            self.recon_img.load_state_dict(state)
+        else : 
+            self.recon_img = Sino_Net().to(self.device)
+
+        optimizer = torch.optim.Adam(self.recon_img.parameters(), lr=1e-05)
+        gain = 1.2 * GAIN 
+        loss_fn = SurePGLoss(sigma = 1e-1, gain = GAIN, second_derivative=True, unsure=False) 
+        
+        self.recon_img.train()
+
+        start_time = time.perf_counter()
+
+
+
+        for epoch in range (epochs) : 
+
+            if epoch > epochs//10 :
+
+                unsure = True
+            else : 
+                unsure = False
+
+
+
+            recon = self.recon_img(self.proj)[0]
+
+            loss = loss_fn(x_net=recon.squeeze(0).squeeze(0),
+                            y=self.proj.squeeze(0).squeeze(0),
+                            physics = IdentityPhysics(device=self.device),
+                            model=self.recon_img)
+
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+
+            self.LOSS[name].append(loss.item())
+
+        torch.save(self.recon_img.state_dict(), directory / cnn_file)
+        torch.save(self.LOSS[name], directory / loss_file)
+
+        end_time = time.perf_counter()
+
+        test_proj = init(self.test_path)[0].unsqueeze(0)
+
+
+        self.apply(file_name,test_proj)
+        print(f"Total training time : {end_time - start_time:.2f} seconds")
+
+    def apply(self, name, test_proj):
+            r"""Apply the trained FBP CNN network to a test set of sinograms and save the result true image.
+            
+            :param name: name of the output file
+
+            :param Tensor or tuple(Tensor) test_proj: set of test sinograms to be reconstructed or deblurred 
+
+            """
+            self.recon_img.eval()
+
+            with h5py.File(self.test_path, "r") as f :
+
+                with torch.no_grad():
+
+                        
+
+
+                    #saving the direct reconstruction into a dedicated folder
+                        recon = self.recon_img(test_proj)[0]
+                        out = name + "0(" + str(0) + ")" + ".nii.gz"
+                        save_image(Path("/lustre/fsn1/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/apply_img/direct_recon")/out, recon.squeeze(0).squeeze(0))
+
+
+def main():
+    r"""Core of the reconstruction pipeline. Using argparse to enter the argument needed for the training process.
+    """
+    parser = argparse.ArgumentParser(
+        description="Reconstruction pipeline using CNN + FBP"
+    )
+
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+
+    train_parser = subparsers.add_parser("train", help="Train a model")
+    train_parser.add_argument("--epochs", type = int, required = True, help = "Number of epochs")
+    train_parser.add_argument("--name", type = str, required = True, help = "Output file name")
+    train_parser.add_argument("--env", type=str, choices=["local","jz"], default="local", required=True, help="What environment whould you like to train on ? -'local' or 'jz'")
+    train_parser.add_argument("--data", type=str, choices = ["IEC_EXP", "VP_0", "VP_1", "VP_2", "VP_3", "VP_single_activity", "multinoise"], required=True, help= "On which Patient whould you like to train on ?")
+    train_parser.add_argument("--load_weights", type=str, default=None, help="Path to the weights to load for the model before training, if you don't want to load any weight write nothing")
+    train_parser.add_argument("--gain", type=str, choices=["1", "3", "6", "10", "20"], default="1", required=False, help="On what Poisson gain you want your net to reconstruct; between 1, 3, 6, 10 and 20")
+    #train_parser.add_argument("--mask", type=str, choices= [None, "mask_colon", "mask_duodenum", "mask_gallbladder", "mask_kidney_left",
+    #                                                       "mask_kidney_right", "mask_lession_0", "mask_lession_1", "mask_lession_2", 
+    #                                                      "mask_lession_3", "mask_lession_4", "mask_lession_5", "mask_lession_6" ,
+    #                                                           "mask_lession_7", "mask_lession_8", "mask_lession_9", "mask_liver", "mask_pancreas", 
+    #                                                           "mask_small_bowel", "mask_spleen", "mask_stomach", "mask_urinary_bladder"], required=True, 
+    #                                                           help="Which mask whould you apply on the VP, if you don't want any mask write nothing")
+    args = parser.parse_args()
+    global DATA_DIR, MODELS_DIR, METRIC_LABEL_DIR, METRIC_SOURCE_DIR, MASK_DIR, TEST_DIR, GAIN
+    json_path = Path("/lustre/fswork/projects/rech/hbu/upf11fz/Self-supervised-Learning-for-SPECT-reconstruction-/IDRIS/path.json")
+    with open(json_path) as f :
+        cfg = json.load(f)[args.env][args.data]
+
+    if args.data == "multinoise" : 
+        DATA_DIR = cfg["train"][args.gain]
+        TEST_DIR = cfg["test"][args.gain]
+        GAIN = float(args.gain)
+    else :
+        DATA_DIR = cfg["data_dir"]
+
+    if args.data == "VP_single_activity":
+        TEST_DIR = cfg["test_dir"]
+    
+    MODELS_DIR = cfg["models_dir"]
+
+    if args.data == "IEC_Exp" or args.data == "VP_0" or args.data == "VP_1" or args.data == "VP_2" or args.data == "VP_3":
+        METRIC_LABEL_DIR = cfg["metric_label"]
+        METRIC_SOURCE_DIR = cfg["metric_source"]
+    if args.data == "IEC_EXP" : 
+        MASK_DIR = None
+    #elif args.mask == None :
+        #MASK_DIR = None
+    else : 
+        MASK_DIR = True #cfg[str(args.mask)]
+
+    app = Reconstruction(DATA_DIR=DATA_DIR, MODELS_DIR=MODELS_DIR, TEST_DIR=TEST_DIR)
+    directory = Path(cfg["output_main"])
+
+    if args.command == "train":
+        app.train(args.epochs, directory, args.name, load_weights=args.load_weights)
+
+
+if __name__ == "__main__":
+    main()
