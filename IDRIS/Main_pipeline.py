@@ -93,47 +93,6 @@ def init(input_path):
             object_meta = object_meta,
             proj_meta = proj_meta)
         return (system_matrix, proj)
-            
-    elif str(input_path).endswith("VP_single_activity/train.h5") :
-
-        im_spacing = (0.47951998710631993, 0.47951998710631993, 0.47951998710631993)
-        im_size = (128, 128, 128)
-        proj_spacing = (0.47951998710631993, 0.47951998710631993)
-        proj_size = (128, 128)
-        n_angles = 120
-        radii = 28
-        proj = []
-        system_matrix = []
-
-        with h5py.File(input_path, "r") as f :
-            for patient in f.keys() :
-                proj.append(torch.tensor(np.array(f[patient]['proj']), dtype = torch.float32, device= device))
-                
-                attmap = torch.tensor(np.array(f[patient]['attmap']), dtype = torch.float32, device= device)
-
-                #Define metadata and transforms
-                object_meta = SPECTObjectMeta(dr = im_spacing, shape=im_size)
-                proj_meta = SPECTProjMeta(projection_shape= proj_size, dr= proj_spacing, angles= np.linspace(0, 360, n_angles, endpoint=False).tolist(), radii=[radii] * n_angles)
-
-                attenuation_transform = SPECTAttenuationTransform(attmap)
-                psf_meta = dicom.get_psfmeta_from_scanner_params('SY-ME', energy_keV=208, intrinsic_resolution=0.38)
-                attenuation_transform = SPECTAttenuationTransform(attmap)
-                psf_meta = dicom.get_psfmeta_from_scanner_params('SY-ME', energy_keV=208, intrinsic_resolution=0.38)
-                psf_meta.sigma_fit_params = [np.float64(0.03235363042582603), np.float64(0.11684338873367237), np.float64(0)] # This is the parameter use in generation, 
-                                                                                                                    # based on experimental mesurement on the 
-                                                                                                                    # spect system used for the experimental 
-                                                                                                                    # IEC aquisition.
-                psf_transform = SPECTPSFTransform(psf_meta)
-
-                # System matrix
-                sys_matrix = SPECTSystemMatrix(
-                    obj2obj_transforms = [attenuation_transform, psf_transform],    # Just remove transform if you doesn't want to reconstruct with att/psf modeling
-                    proj2proj_transforms = [],                                      # use system_matrix.forward/system_matrix.backward to do Ax/A^Ty
-                    object_meta = object_meta,
-                    proj_meta = proj_meta)
-                system_matrix.append(sys_matrix)
-        return (system_matrix, (torch.stack(proj, dim=0)).unsqueeze(1).to(device)) # proj.shape = (N,1,theta,x,y)
-
 
 
 
