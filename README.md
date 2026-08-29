@@ -1,34 +1,81 @@
-# Self supervised learning for SPECT reconstruction 
+# Self-Supervised Learning for SPECT Reconstruction
 
-This git contains the work I did for master thesis in the TOMORADIO team of CREATIS. During those 6 months I worked on self-supervised neural network to denoise SPECT images.
+This repository contains the work carried out during my Master's thesis within the **TOMORADIO** team at **CREATIS**. Over a six-month period, I worked on **self-supervised neural networks for SPECT image denoising**, with a particular focus on reconstruction-aware training pipelines and adapted loss functions.
 
-## Folder summary 
+## Overview
 
-This repository is organized into three folders. The main folder, `IDRIS`, contains the core functions for SPECT denoising, including network architectures, loss functions, and training scripts. 
-The `reconstruction` folder is dedicated to metric computation and graph generation.
-Finally, the `utils` folder contains a collection of helper functions widely used throughout the project.
-\\
-The two last folders don't really need more details as they are pretty easy to understand.
+The repository is organized into three main folders:
 
-### `IDRIS` 
+- **`IDRIS`**: core implementation of the denoising and reconstruction pipelines, including network architectures, loss functions, physics modules, and training scripts.
+- **`reconstruction`**: scripts for metric computation and graph generation.
+- **`utils`**: helper functions used throughout the project.
 
--`sure4SPECT`: PGUNSURE Loss from [deepinv git](https://github.com/deepinv/deepinv) with modification to be compatible with the [`pytomography`](https://github.com/PyTomography/PyTomography) library. Especially by changing the original `physic.A` and `physic.A_transpose` by `physic.forward` and `pjysic.backward` like in the pytomography library.
-`SurePGLoss4Reg` is specially designed for the regularisation Loss used in `Regularisation.py`.
+The `reconstruction` and `utils` folders are relatively straightforward and therefore are not described in further detail here. Most of the project logic is located in the **`IDRIS`** folder.
 
--`identity_physics` and `SPECTphysic` :  Two SPECTphysics class to manage the PGUNSURE Loss from `deepinv`. 
+## `IDRIS` Folder
 
--`LOOS` : It contains many looses that can be used for training your network, however I did not used this selection of loss functions for my training.
+### `sure4SPECT`
 
--`NET` : It is a collection of the network used in the training process such as RuNet, ResNet with different number of weights.
+This module contains an adaptation of the **PGUNSURE loss** from the [deepinv repository](https://github.com/deepinv/deepinv), modified to be compatible with the [`pytomography`](https://github.com/PyTomography/PyTomography) library.
 
--`Main_pipeline~` : \\ 
-1. `Main_pipeline` is the main training script for the *DoubleNet* self-supervised Network, it is trainable only on the *IEC_Exp* and *VP_x* sinograms and not on a dataset. This script is made with several functions and classes which are all summarised in the script itself. \\ 
-This script use the argparse to enter the argument needed for the training process, an example use of the script is : 
-`python -m IDRIS.Main_pipeline train --env jz --epochs 400 --data IEC_EXP --sigma_scale 1 --name test` \\
-Those arguments are linked to the json file `path.json` which contains all the path to the data that can be usefull for the training.\\
-2. `Main_pipeline4Dataset_~` is the version of `Main_pipeline` made to train on a dataset `--env VP_single_activity` in argparse. The pipeline is RuNet -> MLEM/OSEM -> RuNet, but any net can be change as well as the reconstruction algo. 
-This script also have the option to continue the training of an already trained network with the argument `--load_weights`.
-3. `Main_pipeline4Dataset_Sinodeblurring~`is the version of `Main_pipeline`for the mutinoise dataset; `--env multinoise`.
-The goal of this scrpit is only to denoise the sinogram and not to denoise also the 3D image. 
+In particular, the original `physic.A` and `physic.A_transpose` operators were replaced with `physic.forward` and `physic.backward`, following the operator conventions used in `pytomography`.
 
--`Regularisation`: This script uses the same pipeline as `Main_pipeline` with the add of two regulaization terms in the Loss that force the net to train separately in the sinogram and image domain, it is not really efficient yet...
+The class `SurePGLoss4Reg` was specifically designed for the regularization framework implemented in `Regularisation.py`.
+
+### `identity_physics` and `SPECTphysics`
+
+These modules define two physics classes used to interface the SPECT reconstruction setting with the PGUNSURE loss originally implemented in `deepinv`.
+
+### `LOSS`
+
+This folder contains a collection of loss functions that can be used during network training. Although several alternatives are implemented, they were not used in the main experiments reported in this work.
+
+### `NET`
+
+This folder gathers the neural network architectures used during training, including **RuNet**, **ResNet**, and variants with different model sizes.
+
+## Training Scripts
+
+### `Main_pipeline`
+
+`Main_pipeline` is the main training script for the **DoubleNet** self-supervised framework. It is designed to train on *IEC_Exp* and *VP_x* sinograms rather than on a conventional dataset structure.
+
+The script relies on several utility functions and classes, which are documented directly in the file.
+
+Example usage:
+
+```bash
+python -m IDRIS.Main_pipeline train --env jz --epochs 400 --data IEC_EXP --sigma_scale 1 --name test
+```
+
+The command-line arguments are linked to the `path.json` file, which stores the paths to the data required during training.
+
+### `Main_pipeline4Dataset_~`
+
+This script is a dataset-based version of `Main_pipeline`, intended to be used with `--env VP_single_activity`.
+
+The default processing pipeline is:
+
+```text
+RuNet -> MLEM/OSEM -> RuNet
+```
+
+However, both the network architecture and the reconstruction algorithm can be modified.
+
+This version also allows continuing the training of an already trained model using the `--load_weights` argument.
+
+### `Main_pipeline4Dataset_Sinodeblurring~`
+
+This script is another variant of `Main_pipeline`, designed for the *multinoise* dataset and used with `--env multinoise`.
+
+In this setting, the objective is to denoise the **sinogram only**, without performing additional denoising on the reconstructed 3D image.
+
+### `Regularisation`
+
+This script uses the same overall pipeline as `Main_pipeline`, with the addition of two regularization terms in the loss function.
+
+These terms are intended to constrain the training separately in the **sinogram domain** and in the **image domain**. At this stage, this approach remains exploratory and has not yet shown strong efficiency.
+
+## Notes
+
+This repository mainly reflects research and experimental development work carried out during the thesis. As a result, some scripts are tailored to specific acquisition settings, datasets, or training configurations used during the project.
